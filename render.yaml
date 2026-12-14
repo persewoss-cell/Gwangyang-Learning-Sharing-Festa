@@ -1,0 +1,18 @@
+# Render Blueprint — Render 대시보드에서 New > Blueprint 로 이 저장소를 고르면 자동 설정됩니다.
+services:
+  - type: web
+    name: gwangyang-festa
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: MONGODB_URI
+        sync: false # 배포 화면에서 직접 입력
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: PHONE_HASH_SALT
+        generateValue: true # Render 가 무작위 값을 만들어 줌

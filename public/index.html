@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#fbf8f1" />
+    <title>배움나눔 페스타 · 참여하기</title>
+    <link rel="stylesheet" href="/css/common.css" />
+    <link rel="stylesheet" href="/css/join.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="head">
+        <p class="eyebrow">광양 배움나눔 페스타</p>
+        <h1>한마디 남기고<br />쿠폰 받아 가세요!</h1>
+        <p class="sub">남긴 글은 부스 화면에 포스트잇으로 바로 붙어요.</p>
+      </header>
+
+      <div id="closed" class="notice notice-error hidden" role="alert"></div>
+
+      <form id="form" class="card" novalidate>
+        <label class="field">
+          <span class="field-label">닉네임</span>
+          <input class="input" id="nickname" name="nickname" maxlength="20" autocomplete="nickname" required placeholder="예: 별빛소녀" />
+        </label>
+
+        <label class="field">
+          <span class="field-label">전화번호</span>
+          <input
+            class="input"
+            id="phone"
+            name="phone"
+            type="tel"
+            inputmode="numeric"
+            autocomplete="tel"
+            maxlength="13"
+            required
+            placeholder="010-0000-0000"
+          />
+          <span class="field-hint">쿠폰 문자를 받을 번호예요. 게시판에는 보이지 않아요.</span>
+        </label>
+
+        <label class="field">
+          <span class="field-label">남길 글</span>
+          <textarea class="textarea" id="content" name="content" maxlength="100" required placeholder="오늘 배운 것, 느낀 점, 응원 한마디!"></textarea>
+          <span class="field-hint counter"><span id="count">0</span> / <span id="max">100</span>자</span>
+        </label>
+
+        <div class="field" id="imageField">
+          <span class="field-label">사진 <small>(선택)</small></span>
+          <label class="photo-picker" for="image">
+            <img id="preview" class="hidden" alt="선택한 사진 미리보기" />
+            <span id="photoLabel">📷 사진 선택하기</span>
+          </label>
+          <input class="sr-only" id="image" name="image" type="file" accept="image/*" />
+          <button type="button" class="btn btn-small hidden" id="removePhoto">사진 빼기</button>
+        </div>
+
+        <label class="consent">
+          <input type="checkbox" id="consent" name="consent" required />
+          <span>
+            <strong>[필수] 개인정보 수집·이용 동의</strong><br />
+            전화번호는 쿠폰 발송 목적으로만 사용하며, 행사 종료 후 즉시 파기합니다.
+          </span>
+        </label>
+
+        <div id="error" class="notice notice-error hidden" role="alert"></div>
+
+        <button class="btn btn-primary btn-block btn-submit" id="submit" type="submit">등록하기</button>
+      </form>
+
+      <section id="done" class="card done hidden" aria-live="polite">
+        <div class="done-emoji" id="doneEmoji">🎉</div>
+        <p class="done-msg" id="doneMsg"></p>
+        <a class="btn btn-block" href="/board">게시판 보러 가기</a>
+      </section>
+    </main>
+    <script src="/js/join.js"></script>
+  </body>
+</html>

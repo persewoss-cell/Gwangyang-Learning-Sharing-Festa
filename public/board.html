@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>배움나눔 페스타 · 게시판</title>
+    <link rel="stylesheet" href="/css/common.css" />
+    <link rel="stylesheet" href="/css/board.css" />
+  </head>
+  <body>
+    <header class="board-head">
+      <div>
+        <h1>광양 배움나눔 페스타</h1>
+        <p>휴대폰으로 접속해서 한마디 남겨 주세요 → <strong id="joinUrl"></strong></p>
+      </div>
+      <div class="board-meta">
+        <span id="count">0</span>장 붙음
+        <span id="live" class="live" title="연결 상태"></span>
+        <button type="button" id="fullscreen" class="btn btn-small">전체 화면</button>
+      </div>
+    </header>
+
+    <main id="board" class="board" aria-live="polite"></main>
+    <p id="empty" class="empty">아직 붙은 포스트잇이 없어요. 첫 번째 글을 남겨 주세요!</p>
+
+    <script src="/js/board.js"></script>
+  </body>
+</html>
