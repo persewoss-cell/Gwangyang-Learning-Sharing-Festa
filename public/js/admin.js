@@ -9,12 +9,12 @@
 
   let participants = [];
   let filter = 'all';
+  let categoryFilter = '';
   let currentTab = 'list';
   let settings = null;
   let sheetParticipantId = null;
   let refreshTimer = null;
   const revealedPhones = new Map(); // id -> 전체 번호 (화면에서만 보관)
-  const imageCache = new Map(); // url -> objectURL
 
   // ── 공통 ────────────────────────────────────────────
   function getToken() {
@@ -151,23 +151,31 @@
     renderList();
   });
 
+  $('categoryFilter').addEventListener('change', (e) => {
+    categoryFilter = e.target.value;
+    renderList();
+  });
+
+  // 유형 목록은 참여 화면과 같은 /api/status 에서 가져옴
+  async function loadCategories() {
+    try {
+      const s = await (await fetch('/api/status', { cache: 'no-store' })).json();
+      const select = $('categoryFilter');
+      for (const g of s.categoryGroups || []) {
+        const og = el('optgroup', { label: g.label });
+        for (const c of g.items) og.appendChild(el('option', { value: c.key, text: `${c.emoji} ${c.label}` }));
+        select.appendChild(og);
+      }
+    } catch {
+      /* 거르기 없이도 사용 가능 */
+    }
+  }
+
   function matches(p) {
+    if (categoryFilter && (!p.category || p.category.key !== categoryFilter)) return false;
     if (filter === 'all') return true;
     if (filter === 'hidden') return p.hidden;
     return p.smsStatus === filter;
-  }
-
-  async function loadImage(img, url) {
-    try {
-      if (!imageCache.has(url)) {
-        const res = await fetch(url, { headers: { Authorization: `Bearer ${getToken()}` } });
-        if (!res.ok) throw new Error();
-        imageCache.set(url, URL.createObjectURL(await res.blob()));
-      }
-      img.src = imageCache.get(url);
-    } catch {
-      img.remove();
-    }
   }
 
   function renderCard(p) {
@@ -216,17 +224,17 @@
 
     const card = el('article', { className: `p-card${p.hidden ? ' is-hidden' : ''}` }, [
       el('div', { className: 'p-head' }, [
-        el('span', { className: 'p-nick', text: p.nickname }),
+        el('span', { className: 'p-nick', text: p.author }),
         el('span', { className: 'p-time', text: fmtTime(p.createdAt) }),
       ]),
+      p.category
+        ? el('span', {
+            className: `p-cat${p.category.isQuestion ? ' is-question' : ''}`,
+            text: `${p.category.emoji} ${p.category.label}`,
+          })
+        : null,
       el('p', { className: 'p-content', text: p.content }),
     ]);
-    if (p.imageUrl) {
-      const img = el('img', { className: 'p-img', alt: '첨부 사진' });
-      img.addEventListener('click', () => img.classList.toggle('zoom'));
-      loadImage(img, p.imageUrl);
-      card.appendChild(img);
-    }
     card.appendChild(
       el('div', { className: 'p-meta' }, [
         phoneSpan,
@@ -293,7 +301,7 @@
   function openSheet(p, sms) {
     sheetParticipantId = p.id;
     $('sheetPhone').textContent = sms.phone;
-    $('sheetNick').textContent = p.nickname;
+    $('sheetNick').textContent = p.author;
     $('sheetBody').textContent = sms.body;
     $('sheetLink').href = fixSmsUrlForIpad(sms.url);
     $('sheet').classList.remove('hidden');
@@ -442,7 +450,6 @@
       ({ settings } = await api('/settings'));
       $('smsTemplate').value = settings.smsTemplate;
       $('acceptingOpen').checked = settings.acceptingOpen;
-      $('imagesEnabled').checked = settings.imagesEnabled;
       $('soldOutMode').value = settings.soldOutMode;
       updatePreview();
     } catch (err) {
@@ -457,7 +464,6 @@
         json: {
           smsTemplate: $('smsTemplate').value,
           acceptingOpen: $('acceptingOpen').checked,
-          imagesEnabled: $('imagesEnabled').checked,
           soldOutMode: $('soldOutMode').value,
         },
       }));
@@ -471,7 +477,7 @@
   $('wipe').addEventListener('click', async () => {
     const includeCoupons = $('wipeCoupons').checked;
     const step1 = confirm(
-      `정말 모든 참여자 데이터(글·사진·전화번호)를 삭제할까요?${includeCoupons ? '\n쿠폰 목록도 함께 삭제됩니다.' : ''}\n이 작업은 되돌릴 수 없습니다.`
+      `정말 모든 참여자 데이터(소속·이름·글·전화번호)를 삭제할까요?${includeCoupons ? '\n쿠폰 목록도 함께 삭제됩니다.' : ''}\n이 작업은 되돌릴 수 없습니다.`
     );
     if (!step1) return;
     const typed = prompt('한 번 더 확인합니다. 아래 칸에 "전체삭제" 라고 입력하세요.');
@@ -480,9 +486,7 @@
     try {
       const r = await api('/wipe', { method: 'POST', json: { confirm: '전체삭제', includeCoupons } });
       revealedPhones.clear();
-      imageCache.forEach((u) => URL.revokeObjectURL(u));
-      imageCache.clear();
-      toast(`삭제 완료: 참여자 ${r.deleted.participants}명, 사진 ${r.deleted.images}장, 쿠폰 ${r.deleted.coupons}개`);
+      toast(`삭제 완료: 참여자 ${r.deleted.participants}명, 쿠폰 ${r.deleted.coupons}개`);
       refreshAll();
     } catch (err) {
       toast(err.message, true);
@@ -491,5 +495,6 @@
   });
 
   // 시작
+  loadCategories();
   showApp(Boolean(getToken()));
 })();

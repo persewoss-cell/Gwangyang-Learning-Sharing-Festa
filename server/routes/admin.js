@@ -5,11 +5,12 @@ const rateLimit = require('express-rate-limit');
 
 const Participant = require('../models/Participant');
 const Coupon = require('../models/Coupon');
-const Image = require('../models/Image');
 const Setting = require('../models/Setting');
 const { getSettings } = require('../db');
 const { decryptPhone, maskPhone, formatPhone } = require('../utils/phone');
 const { fillTemplate, buildSmsUrl } = require('../utils/sms');
+const { fullAuthor } = require('../utils/name');
+const { categoryInfo } = require('../categories');
 
 const WIPE_CONFIRM_TEXT = '전체삭제';
 
@@ -47,20 +48,28 @@ function createAdminRouter(config, auth) {
 
   const phoneOf = (p) => decryptPhone(p.phoneEncrypted, config.phoneHashSalt);
 
-  async function toAdminView(p) {
-    const coupon = p.couponId ? await Coupon.findById(p.couponId).lean() : null;
+  // 관리자 화면에 보내는 참여자 정보 (전화번호는 마스킹, 이름은 전체)
+  function adminFields(p, coupon) {
     return {
       id: String(p._id),
       createdAt: p.createdAt,
-      nickname: p.nickname,
+      affiliation: p.affiliation || '',
+      position: p.position || '',
+      name: p.name || p.nickname || '',
+      author: fullAuthor(p),
+      category: categoryInfo(p.category),
       content: p.content,
-      imageUrl: p.imageId ? `/api/admin/images/${p.imageId}` : null,
       phoneMasked: maskPhone(phoneOf(p)),
       hidden: p.hidden,
       smsStatus: p.smsStatus,
       smsUpdatedAt: p.smsUpdatedAt,
       coupon: coupon ? { id: String(coupon._id), code: coupon.code } : null,
     };
+  }
+
+  async function toAdminView(p) {
+    const coupon = p.couponId ? await Coupon.findById(p.couponId).lean() : null;
+    return adminFields(p, coupon);
   }
 
   router.get('/me', (req, res) => res.json({ ok: true }));
@@ -97,18 +106,7 @@ function createAdminRouter(config, auth) {
       res.json({
         participants: list.map((p) => {
           const c = p.couponId ? codeById.get(String(p.couponId)) : null;
-          return {
-            id: String(p._id),
-            createdAt: p.createdAt,
-            nickname: p.nickname,
-            content: p.content,
-            imageUrl: p.imageId ? `/api/admin/images/${p.imageId}` : null,
-            phoneMasked: maskPhone(phoneOf(p)),
-            hidden: p.hidden,
-            smsStatus: p.smsStatus,
-            smsUpdatedAt: p.smsUpdatedAt,
-            coupon: c ? { id: String(c._id), code: c.code } : null,
-          };
+          return adminFields(p, c);
         }),
       });
     } catch (err) {
@@ -282,27 +280,14 @@ function createAdminRouter(config, auth) {
     });
   }
 
-  // 관리자용 사진 (숨김 글 포함)
-  router.get('/images/:id', async (req, res, next) => {
-    try {
-      const img = await Image.findById(req.params.id).lean();
-      if (!img) return res.status(404).end();
-      res.set('Content-Type', img.contentType);
-      res.set('X-Content-Type-Options', 'nosniff');
-      return res.send(img.data.buffer ? Buffer.from(img.data.buffer) : img.data);
-    } catch (err) {
-      return next(err);
-    }
-  });
-
   // ── 쿠폰 관리 ─────────────────────────────────────────
   router.get('/coupons', async (req, res, next) => {
     try {
       const coupons = await Coupon.find({}).sort({ createdAt: 1, _id: 1 }).lean();
       const owners = await Participant.find({ _id: { $in: coupons.map((c) => c.assignedTo).filter(Boolean) } })
-        .select({ nickname: 1 })
+        .select({ affiliation: 1, position: 1, name: 1, nickname: 1 })
         .lean();
-      const nickById = new Map(owners.map((o) => [String(o._id), o.nickname]));
+      const nickById = new Map(owners.map((o) => [String(o._id), fullAuthor(o)]));
       res.json({
         coupons: coupons.map((c) => ({
           id: String(c._id),
@@ -388,7 +373,6 @@ function createAdminRouter(config, auth) {
         $set.smsTemplate = t;
       }
       if (typeof b.acceptingOpen === 'boolean') $set.acceptingOpen = b.acceptingOpen;
-      if (typeof b.imagesEnabled === 'boolean') $set.imagesEnabled = b.imagesEnabled;
       if (b.soldOutMode === 'notify' || b.soldOutMode === 'close') $set.soldOutMode = b.soldOutMode;
       await getSettings();
       const settings = await Setting.findByIdAndUpdate('main', { $set }, { new: true }).lean();
@@ -405,7 +389,9 @@ function createAdminRouter(config, auth) {
       if (b.confirm !== WIPE_CONFIRM_TEXT) {
         return res.status(400).json({ error: `확인 문구 "${WIPE_CONFIRM_TEXT}" 를 정확히 입력해 주세요.` });
       }
-      const [participants, images] = await Promise.all([Participant.deleteMany({}), Image.deleteMany({})]);
+      const participants = await Participant.deleteMany({});
+      // 이전 버전에서 사진 기능을 쓴 적이 있으면 그 사진도 함께 파기
+      const images = await mongoose.connection.db.collection('images').deleteMany({});
       let coupons = { deletedCount: 0 };
       if (b.includeCoupons === true) {
         coupons = await Coupon.deleteMany({});

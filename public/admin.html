@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
-    <title>배움나눔 페스타 · 관리자</title>
+    <title>2026. 광양의 배움 나눔 페스타 · 관리자</title>
     <link rel="stylesheet" href="/css/common.css" />
     <link rel="stylesheet" href="/css/admin.css" />
   </head>
@@ -51,6 +51,9 @@
             <button class="chip" data-filter="failed">실패</button>
             <button class="chip" data-filter="hidden">숨김</button>
           </div>
+          <select id="categoryFilter" class="select select-small" aria-label="유형으로 거르기">
+            <option value="">모든 유형</option>
+          </select>
           <div id="list" class="list"></div>
           <p id="listEmpty" class="muted center hidden">해당하는 참여자가 없습니다.</p>
         </section>
@@ -83,10 +86,6 @@
               <input type="checkbox" id="acceptingOpen" />
               <span>참여 접수 받기</span>
             </label>
-            <label class="switch-row">
-              <input type="checkbox" id="imagesEnabled" />
-              <span>사진 첨부 허용</span>
-            </label>
             <label class="field">
               <span class="field-label">쿠폰이 소진되면</span>
               <select id="soldOutMode" class="select">
@@ -98,7 +97,7 @@
           </div>
           <div class="panel danger-zone">
             <h2>전체 데이터 삭제</h2>
-            <p>행사가 끝나면 개인정보 파기를 위해 <b>모든 참여자 글·사진·전화번호</b>를 삭제하세요. 되돌릴 수 없습니다.</p>
+            <p>행사가 끝나면 개인정보 파기를 위해 <b>모든 참여자의 소속·이름·글·전화번호</b>를 삭제하세요. 되돌릴 수 없습니다.</p>
             <label class="switch-row">
               <input type="checkbox" id="wipeCoupons" />
               <span>쿠폰 목록도 함께 삭제</span>

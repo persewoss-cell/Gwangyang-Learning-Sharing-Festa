@@ -1,10 +1,13 @@
 const mongoose = require('mongoose');
+const { CATEGORIES } = require('../categories');
 
 const participantSchema = new mongoose.Schema(
   {
-    nickname: { type: String, required: true, maxlength: 20 },
+    affiliation: { type: String, required: true, maxlength: 30 }, // 소속
+    position: { type: String, required: true, maxlength: 20 }, // 직위
+    name: { type: String, required: true, maxlength: 20 }, // 이름 (게시판에는 가운데를 가려서 표시)
+    category: { type: String, required: true, enum: CATEGORIES.map((c) => c.key) }, // 글 유형
     content: { type: String, required: true, maxlength: 500 },
-    imageId: { type: mongoose.Schema.Types.ObjectId, ref: 'Image', default: null },
     // SHA-256(정규화 번호 + SALT). unique 인덱스로 동시 요청에도 중복 저장이 불가능합니다.
     phoneHash: { type: String, required: true },
     // AES-256-GCM 암호문. 관리자 API에서만 복호화합니다.
@@ -21,10 +24,5 @@ const participantSchema = new mongoose.Schema(
 
 participantSchema.index({ phoneHash: 1 }, { unique: true });
 participantSchema.index({ hidden: 1, createdAt: -1 });
-
-// imageUrl 은 저장하지 않고 imageId 로부터 만듭니다.
-participantSchema.virtual('imageUrl').get(function imageUrl() {
-  return this.imageId ? `/api/images/${this.imageId}` : null;
-});
 
 module.exports = mongoose.model('Participant', participantSchema);

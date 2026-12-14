@@ -3,61 +3,96 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#fbf8f1" />
-    <title>배움나눔 페스타 · 참여하기</title>
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="format-detection" content="telephone=no" />
+    <title>2026. 광양의 배움 나눔 페스타 · 참여하기</title>
     <link rel="stylesheet" href="/css/common.css" />
     <link rel="stylesheet" href="/css/join.css" />
   </head>
   <body>
     <main class="wrap">
-      <header class="head">
-        <p class="eyebrow">광양 배움나눔 페스타</p>
-        <h1>한마디 남기고<br />쿠폰 받아 가세요!</h1>
-        <p class="sub">남긴 글은 부스 화면에 포스트잇으로 바로 붙어요.</p>
+      <header class="hero">
+        <p class="slogan">
+          <span class="c-blue">배움</span>을 잇고, <span class="c-green">성장</span>을 나누며,
+          <span class="c-purple">미래</span>를 열다
+        </p>
+        <h1 class="title">
+          <span class="title-year">2026.</span>
+          <span class="title-point">광양의 배움</span>
+          <span class="title-rest">나눔 페스타</span>
+        </h1>
+        <svg class="swoosh" viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="swooshGrad" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stop-color="#f7a21b" />
+              <stop offset="0.45" stop-color="#ef3b46" />
+              <stop offset="1" stop-color="#d6249f" />
+            </linearGradient>
+          </defs>
+          <path d="M4 15 C 80 2, 200 2, 296 6 C 200 7, 90 9, 4 15 Z" fill="url(#swooshGrad)" />
+        </svg>
+        <p class="booth"><span class="booth-no">2</span>2030 수업 연구회 · 연구학교</p>
+        <p class="cta">한마디 남기고 쿠폰 받아 가세요!</p>
       </header>
 
       <div id="closed" class="notice notice-error hidden" role="alert"></div>
 
       <form id="form" class="card" novalidate>
-        <label class="field">
-          <span class="field-label">닉네임</span>
-          <input class="input" id="nickname" name="nickname" maxlength="20" autocomplete="nickname" required placeholder="예: 별빛소녀" />
-        </label>
-
-        <label class="field">
-          <span class="field-label">전화번호</span>
-          <input
-            class="input"
-            id="phone"
-            name="phone"
-            type="tel"
-            inputmode="numeric"
-            autocomplete="tel"
-            maxlength="13"
-            required
-            placeholder="010-0000-0000"
-          />
-          <span class="field-hint">쿠폰 문자를 받을 번호예요. 게시판에는 보이지 않아요.</span>
-        </label>
-
-        <label class="field">
-          <span class="field-label">남길 글</span>
-          <textarea class="textarea" id="content" name="content" maxlength="100" required placeholder="오늘 배운 것, 느낀 점, 응원 한마디!"></textarea>
-          <span class="field-hint counter"><span id="count">0</span> / <span id="max">100</span>자</span>
-        </label>
-
-        <div class="field" id="imageField">
-          <span class="field-label">사진 <small>(선택)</small></span>
-          <label class="photo-picker" for="image">
-            <img id="preview" class="hidden" alt="선택한 사진 미리보기" />
-            <span id="photoLabel">📷 사진 선택하기</span>
+        <fieldset class="group">
+          <legend class="group-title">작성자</legend>
+          <label class="field">
+            <span class="field-label">소속</span>
+            <input class="input" id="affiliation" maxlength="30" autocomplete="organization" enterkeyhint="next" required placeholder="예: 광양중동초등학교" />
           </label>
-          <input class="sr-only" id="image" name="image" type="file" accept="image/*" />
-          <button type="button" class="btn btn-small hidden" id="removePhoto">사진 빼기</button>
-        </div>
+          <div class="row-2">
+            <label class="field">
+              <span class="field-label">직위</span>
+              <input class="input" id="position" maxlength="20" autocomplete="organization-title" enterkeyhint="next" required placeholder="예: 교사, 학생" />
+            </label>
+            <label class="field">
+              <span class="field-label">이름</span>
+              <input class="input" id="name" maxlength="20" autocomplete="name" enterkeyhint="next" required placeholder="예: 김민수" />
+            </label>
+          </div>
+          <p class="field-hint hint-top">게시판에는 이름 가운데 글자가 가려져 보여요. (예: 김○수)</p>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend class="group-title">쿠폰 받을 번호</legend>
+          <label class="field">
+            <span class="sr-only">전화번호</span>
+            <input
+              class="input"
+              id="phone"
+              type="tel"
+              inputmode="numeric"
+              autocomplete="tel"
+              maxlength="13"
+              enterkeyhint="next"
+              required
+              placeholder="010-0000-0000"
+            />
+            <span class="field-hint">쿠폰 문자를 받을 번호예요. 게시판에는 보이지 않아요.</span>
+          </label>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend class="group-title">남길 글</legend>
+          <label class="field">
+            <span class="field-label">유형</span>
+            <select class="select" id="category" required>
+              <option value="" disabled selected>유형을 선택해 주세요</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="sr-only">내용</span>
+            <textarea class="textarea" id="content" maxlength="100" required placeholder="먼저 유형을 선택해 주세요."></textarea>
+            <span class="field-hint counter"><span id="count">0</span> / <span id="max">100</span>자</span>
+          </label>
+        </fieldset>
 
         <label class="consent">
-          <input type="checkbox" id="consent" name="consent" required />
+          <input type="checkbox" id="consent" required />
           <span>
             <strong>[필수] 개인정보 수집·이용 동의</strong><br />
             전화번호는 쿠폰 발송 목적으로만 사용하며, 행사 종료 후 즉시 파기합니다.
@@ -74,6 +109,8 @@
         <p class="done-msg" id="doneMsg"></p>
         <a class="btn btn-block" href="/board">게시판 보러 가기</a>
       </section>
+
+      <footer class="foot">2026. 12. 22.(화) · 백운아트홀 1층 로비</footer>
     </main>
     <script src="/js/join.js"></script>
   </body>

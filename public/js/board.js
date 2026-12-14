@@ -39,16 +39,13 @@
     el.style.setProperty('--rot', `${(rand() * 8 - 4).toFixed(2)}deg`);
     el.style.setProperty('--dx', `${Math.round(rand() * 16 - 8)}px`);
     el.style.setProperty('--dy', `${Math.round(rand() * 18 - 6)}px`);
-    if (post.imageUrl && rand() < 0.35) el.classList.add('wide');
+    if (post.content.length > 70 && rand() < 0.4) el.classList.add('wide');
 
-    if (post.imageUrl) {
-      const img = document.createElement('img');
-      img.className = 'note-img';
-      img.src = post.imageUrl;
-      img.alt = '';
-      img.loading = 'lazy';
-      img.onerror = () => img.remove();
-      el.appendChild(img);
+    if (post.category) {
+      const tag = document.createElement('span');
+      tag.className = `note-tag${post.category.isQuestion ? ' is-question' : ''}`;
+      tag.textContent = `${post.category.emoji} ${post.category.label}`;
+      el.appendChild(tag);
     }
     const content = document.createElement('p');
     content.className = 'note-content';
@@ -57,7 +54,7 @@
 
     const nick = document.createElement('p');
     nick.className = 'note-nick';
-    nick.textContent = post.nickname;
+    nick.textContent = post.author; // 서버에서 이름 가운데를 가려서 보냄
     el.appendChild(nick);
     return el;
   }

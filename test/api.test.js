@@ -10,7 +10,6 @@ const { connectDb } = require('../server/db');
 const { createApp } = require('../server/app');
 const Participant = require('../server/models/Participant');
 const Coupon = require('../server/models/Coupon');
-const Image = require('../server/models/Image');
 const Setting = require('../server/models/Setting');
 
 const TEST_URI = process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27017/festa_test';
@@ -27,21 +26,21 @@ let app;
 let token;
 let deviceSeq = 0;
 
-// 1x1 PNG
-const PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-  'base64'
-);
-
-function submit(fields, { image, ua } = {}) {
+function submit(fields, { ua } = {}) {
   let req = request(app)
     .post('/api/participants')
     .set('X-Device-Id', `dev-${deviceSeq++}`);
   if (ua) req = req.set('User-Agent', ua);
-  const data = { nickname: '테스터', content: '안녕하세요', consent: 'true', ...fields };
-  for (const [k, v] of Object.entries(data)) req = req.field(k, v);
-  if (image) req = req.attach('image', image.buffer, { filename: image.name, contentType: image.type });
-  return req;
+  const data = {
+    affiliation: '광양중동초',
+    position: '교사',
+    name: '김민수',
+    category: 'r_booth',
+    content: '안녕하세요',
+    consent: true,
+    ...fields,
+  };
+  return req.send(data);
 }
 
 const admin = (method, path) => request(app)[method](`/api/admin${path}`).set('Authorization', `Bearer ${token}`);
@@ -53,14 +52,14 @@ before(async () => {
   };
   await connectDb(TEST_URI);
   await mongoose.connection.dropDatabase();
-  await Promise.all([Participant.syncIndexes(), Coupon.syncIndexes(), Image.syncIndexes()]);
+  await Promise.all([Participant.syncIndexes(), Coupon.syncIndexes()]);
   app = createApp(config);
   const res = await request(app).post('/api/admin/login').send({ password: PASSWORD }).expect(200);
   token = res.body.token;
 });
 
 beforeEach(async () => {
-  await Promise.all([Participant.deleteMany({}), Coupon.deleteMany({}), Image.deleteMany({}), Setting.deleteMany({})]);
+  await Promise.all([Participant.deleteMany({}), Coupon.deleteMany({}), Setting.deleteMany({})]);
 });
 
 after(async () => {
@@ -94,16 +93,37 @@ test('1-b. 같은 번호로 동시에 10번 요청해도 1건만 저장된다', 
 test('1-c. 전화번호 형식 검증과 동의 체크', async () => {
   await submit({ phone: '01112345678' }).expect(400);
   await submit({ phone: '010-1234-567' }).expect(400);
-  const r = await submit({ phone: '01012340000', consent: 'false' }).expect(400);
+  const r = await submit({ phone: '01012340000', consent: false }).expect(400);
   assert.match(r.body.error, /동의/);
   assert.equal(await Participant.countDocuments(), 0);
 });
 
+test('1-d. 소속·직위·이름·유형은 필수, 유형은 목록에 있는 값만', async () => {
+  for (const [field, msg] of [
+    ['affiliation', /소속/],
+    ['position', /직위/],
+    ['name', /이름/],
+  ]) {
+    const r = await submit({ phone: '01012340001', [field]: '   ' }).expect(400);
+    assert.match(r.body.error, msg);
+  }
+  await submit({ phone: '01012340001', category: '' }).expect(400);
+  await submit({ phone: '01012340001', category: 'hacker' }).expect(400);
+  await submit({ phone: '01012340001', category: 'q_2030' }).expect(201);
+  const p = await Participant.findOne().lean();
+  assert.equal(p.category, 'q_2030');
+  assert.equal(p.affiliation, '광양중동초');
+});
+
+test('1-e. 유형 목록 8가지가 /api/status 로 제공된다', async () => {
+  const r = await request(app).get('/api/status').expect(200);
+  const keys = r.body.categoryGroups.flatMap((g) => g.items.map((i) => i.key));
+  assert.deepEqual(keys, ['q_2030', 'q_school', 'q_join', 'q_material', 'r_booth', 'r_apply', 'r_future', 'r_cheer']);
+});
+
 // ── 2. 전화번호 비노출 ───────────────────────────────────
-test('2. 게시판·공개 API·화면 어디에도 전화번호가 없다', async () => {
-  await submit({ phone: '010-5555-1234', nickname: '번호숨김', content: '내 번호는 안 보여야 해' }, {
-    image: { buffer: PNG, name: 'a.png', type: 'image/png' },
-  }).expect(201);
+test('2. 게시판·공개 API·화면 어디에도 전화번호와 이름 전체가 없다 (이름은 김○수 형태)', async () => {
+  await submit({ phone: '010-5555-1234', name: '홍길동', category: 'q_school', content: '내 번호는 안 보여야 해' }).expect(201);
   const p = await Participant.findOne().lean();
 
   const responses = [
@@ -112,13 +132,15 @@ test('2. 게시판·공개 API·화면 어디에도 전화번호가 없다', asy
     await request(app).get('/board').expect(200),
     await request(app).get('/').expect(200),
   ];
-  const forbidden = ['01055551234', '010-5555-1234', '5555-1234', '55551234', p.phoneHash, p.phoneEncrypted];
+  const forbidden = ['01055551234', '010-5555-1234', '5555-1234', '55551234', p.phoneHash, p.phoneEncrypted, '홍길동'];
   for (const r of responses) {
     for (const f of forbidden) assert.ok(!r.text.includes(f), `${r.req.path} 응답에 "${f}" 포함`);
     assert.ok(!/phone/i.test(r.req.path === '/api/posts' ? JSON.stringify(r.body) : ''), 'posts 에 phone 필드');
   }
   const post = responses[0].body.posts[0];
-  assert.deepEqual(Object.keys(post).sort(), ['content', 'createdAt', 'id', 'imageUrl', 'nickname']);
+  assert.deepEqual(Object.keys(post).sort(), ['author', 'category', 'content', 'createdAt', 'id']);
+  assert.equal(post.author, '광양중동초 교사 홍○동');
+  assert.deepEqual(post.category, { key: 'q_school', emoji: '🏫', label: '연구학교 궁금해요', isQuestion: true });
 });
 
 test('2-b. 관리자 API는 인증 없이 접근할 수 없다', async () => {
@@ -143,6 +165,7 @@ test('2-c. 관리자 목록은 마스킹, [번호 보기]로만 전체 번호', 
   const list = await admin('get', '/participants').expect(200);
   const p = list.body.participants[0];
   assert.equal(p.phoneMasked, '010-****-3333');
+  assert.equal(p.author, '광양중동초 교사 김민수', '관리자 화면은 이름 전체');
   assert.ok(!JSON.stringify(list.body).includes('2222'));
   const full = await admin('get', `/participants/${p.id}/phone`).expect(200);
   assert.equal(full.body.phone, '010-2222-3333');
@@ -151,8 +174,8 @@ test('2-c. 관리자 목록은 마스킹, [번호 보기]로만 전체 번호', 
 // ── 3. 쿠폰 원자적 배정 ─────────────────────────────────
 test('3. 쿠폰 재고 1개일 때 두 명이 동시에 [문자 보내기]를 눌러도 한 명만 배정된다', async () => {
   await Coupon.create({ code: 'ONLY-ONE' });
-  await submit({ phone: '01011110001', nickname: 'A' }).expect(201);
-  await submit({ phone: '01011110002', nickname: 'B' }).expect(201);
+  await submit({ phone: '01011110001', name: 'A' }).expect(201);
+  await submit({ phone: '01011110002', name: 'B' }).expect(201);
   const [a, b] = await Participant.find().lean();
 
   const [ra, rb] = await Promise.all([admin('post', `/participants/${a._id}/send`), admin('post', `/participants/${b._id}/send`)]);
@@ -240,7 +263,10 @@ test('4. 새 글이 등록 즉시 게시판 API 최신순 맨 앞에 나타난�
 
   // 60개 제한
   const docs = Array.from({ length: 65 }, (_, i) => ({
-    nickname: `n${i}`,
+    affiliation: 'a',
+    position: 'p',
+    name: `n${i}`,
+    category: 'r_cheer',
     content: `c${i}`,
     phoneHash: `h${i}`,
     phoneEncrypted: 'x',
@@ -271,18 +297,14 @@ test('5. [문자 보내기] 링크: 아이폰은 &body=, 안드로이드는 ?bod
 });
 
 // ── 6. 숨김 ─────────────────────────────────────────────
-test('6. 숨김 처리한 글은 게시판과 공개 사진에서 사라지고, 다시 보이게 할 수 있다', async () => {
-  await submit({ phone: '01030000001', content: '숨길 글' }, { image: { buffer: PNG, name: 'a.png', type: 'image/png' } }).expect(201);
+test('6. 숨김 처리한 글은 게시판에서 사라지고, 다시 보이게 할 수 있다', async () => {
+  await submit({ phone: '01030000001', content: '숨길 글' }).expect(201);
   await submit({ phone: '01030000002', content: '남을 글' }).expect(201);
   const target = await Participant.findOne({ content: '숨길 글' }).lean();
-  const imgUrl = `/api/images/${target.imageId}`;
-  await request(app).get(imgUrl).expect(200).expect('Content-Type', 'image/png');
 
   await admin('post', `/participants/${target._id}/hidden`).send({ hidden: true }).expect(200);
   const r = await request(app).get('/api/posts').expect(200);
   assert.deepEqual(r.body.posts.map((p) => p.content), ['남을 글']);
-  await request(app).get(imgUrl).expect(404);
-  await admin('get', `/images/${target.imageId}`).expect(200); // 관리자는 볼 수 있음
 
   await admin('post', `/participants/${target._id}/hidden`).send({ hidden: false }).expect(200);
   const r2 = await request(app).get('/api/posts').expect(200);
@@ -292,7 +314,7 @@ test('6. 숨김 처리한 글은 게시판과 공개 사진에서 사라지고, 
 // ── 기타 보안·운영 ───────────────────────────────────────
 test('XSS: 스크립트가 들어간 글도 문자열로만 저장·반환된다 (화면은 textContent 로 출력)', async () => {
   const evil = '<img src=x onerror=alert(1)>';
-  await submit({ phone: '01040000001', content: evil, nickname: '<b>x</b>' }).expect(201);
+  await submit({ phone: '01040000001', content: evil, affiliation: '<b>x</b>' }).expect(201);
   const r = await request(app).get('/api/posts').expect(200);
   assert.equal(r.body.posts[0].content, evil);
   assert.match(r.headers['content-type'], /application\/json/);
@@ -302,23 +324,11 @@ test('XSS: 스크립트가 들어간 글도 문자열로만 저장·반환된다
 test('글 길이 제한(100자)과 욕설 마스킹', async () => {
   await submit({ phone: '01040000002', content: '가'.repeat(101) }).expect(400);
   await submit({ phone: '01040000003', content: '가'.repeat(100) }).expect(201);
-  await submit({ phone: '01040000004', content: '정말 씨 발 짜증나', nickname: '병신' }).expect(201);
+  await submit({ phone: '01040000004', content: '정말 씨 발 짜증나', name: '병신' }).expect(201);
   const p = await Participant.findOne({ phoneHash: { $exists: true }, content: /짜증/ }).lean();
   assert.ok(!p.content.includes('씨 발'));
   assert.ok(p.content.includes('*'));
-  assert.equal(p.nickname, '**');
-});
-
-test('사진: 2MB 초과·이미지 아닌 파일은 거절', async () => {
-  const big = Buffer.concat([PNG, Buffer.alloc(2 * 1024 * 1024)]);
-  await submit({ phone: '01050000001' }, { image: { buffer: big, name: 'big.png', type: 'image/png' } }).expect(413);
-  await submit({ phone: '01050000002' }, { image: { buffer: Buffer.from('hello'), name: 'a.txt', type: 'text/plain' } }).expect(400);
-  // 확장자/타입만 이미지로 속인 파일
-  await submit({ phone: '01050000003' }, {
-    image: { buffer: Buffer.from('<script>alert(1)</script>xxxxxxxx'), name: 'a.png', type: 'image/png' },
-  }).expect(400);
-  assert.equal(await Participant.countDocuments(), 0);
-  assert.equal(await Image.countDocuments(), 0);
+  assert.equal(p.name, '**');
 });
 
 test('쿠폰 소진: notify 모드는 접수 + 안내, close 모드는 접수 거절', async () => {
@@ -352,19 +362,17 @@ test('rate limit: 같은 기기에서 분당 5회 초과 제출은 429', async (
     const r = await request(limitedApp)
       .post('/api/participants')
       .set('X-Device-Id', 'same-device')
-      .field('nickname', 'x')
-      .field('content', 'y')
-      .field('consent', 'true')
-      .field('phone', `0107000000${i}`);
+      .send({ affiliation: 'a', position: 'b', name: 'c', category: 'r_cheer', content: 'y', consent: true, phone: `0107000000${i}` });
     codes.push(r.status);
   }
   assert.deepEqual(codes.slice(0, 5), [201, 201, 201, 201, 201]);
   assert.deepEqual(codes.slice(5), [429, 429]);
 });
 
-test('전체 데이터 삭제: 확인 문구가 있어야 하고, 참여자·사진을 모두 지운다', async () => {
+test('전체 데이터 삭제: 확인 문구가 있어야 하고, 참여자를 모두 지운다', async () => {
   await Coupon.create({ code: 'W1' });
-  await submit({ phone: '01080000001' }, { image: { buffer: PNG, name: 'a.png', type: 'image/png' } }).expect(201);
+  await mongoose.connection.db.collection('images').insertOne({ old: true }); // 이전 버전 사진 데이터
+  await submit({ phone: '01080000001' }).expect(201);
   const p = await Participant.findOne().lean();
   await admin('post', `/participants/${p._id}/send`).expect(200);
 
@@ -372,7 +380,7 @@ test('전체 데이터 삭제: 확인 문구가 있어야 하고, 참여자·사
   const r = await admin('post', '/wipe').send({ confirm: '전체삭제' }).expect(200);
   assert.deepEqual(r.body.deleted, { participants: 1, images: 1, coupons: 0 });
   assert.equal(await Participant.countDocuments(), 0);
-  assert.equal(await Image.countDocuments(), 0);
+  assert.equal(await mongoose.connection.db.collection('images').countDocuments(), 0);
   const c = await Coupon.findOne().lean();
   assert.equal(c.assignedTo, null, '쿠폰과 참여자 연결도 끊김');
 

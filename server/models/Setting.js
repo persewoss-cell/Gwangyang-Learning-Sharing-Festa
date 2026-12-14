@@ -11,8 +11,6 @@ const settingSchema = new mongoose.Schema({
   acceptingOpen: { type: Boolean, default: true },
   // 쿠폰 소진 시: 'notify' = 접수는 받고 소진 안내 / 'close' = 접수 자체를 닫음
   soldOutMode: { type: String, enum: ['notify', 'close'], default: 'notify' },
-  // 사진 첨부 사용 여부
-  imagesEnabled: { type: Boolean, default: true },
 });
 
 module.exports = mongoose.model('Setting', settingSchema);

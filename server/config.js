@@ -22,7 +22,6 @@ function loadConfig(overrides = {}) {
     // 행사 기본값 (관리자 화면의 '설정'에서 대부분 바꿀 수 있습니다)
     maxContentLength: 100, // 글 최대 글자 수
     boardLimit: 60, // 게시판에 표시할 최대 카드 수
-    maxImageBytes: 2 * 1024 * 1024, // 사진 최대 2MB
     submitRateLimitPerMinute: 5, // 같은 IP에서 분당 제출 횟수
     adminTokenHours: 12, // 관리자 로그인 유지 시간
   };
