@@ -10,6 +10,8 @@
   let participants = [];
   let filter = 'all';
   let categoryFilter = '';
+  let searchText = '';
+  let categoryOptions = []; // [{key, emoji, label}]
   let currentTab = 'list';
   let settings = null;
   let sheetParticipantId = null;
@@ -163,16 +165,35 @@
       const select = $('categoryFilter');
       for (const g of s.categoryGroups || []) {
         const og = el('optgroup', { label: g.label });
-        for (const c of g.items) og.appendChild(el('option', { value: c.key, text: `${c.emoji} ${c.label}` }));
+        for (const c of g.items) {
+          categoryOptions.push(c);
+          og.appendChild(el('option', { value: c.key, text: `${c.emoji} ${c.label}`, dataset: { label: `${c.emoji} ${c.label}` } }));
+        }
         select.appendChild(og);
       }
+      if (participants.length) renderList();
     } catch {
       /* 거르기 없이도 사용 가능 */
     }
   }
 
+  $('search').addEventListener('input', (e) => {
+    searchText = e.target.value.trim().toLowerCase();
+    renderList();
+  });
+
+  function matchesCategory(p, key) {
+    if (!key) return true;
+    if (key === '@question') return Boolean(p.category && p.category.isQuestion);
+    return Boolean(p.category && p.category.key === key);
+  }
+
   function matches(p) {
-    if (categoryFilter && (!p.category || p.category.key !== categoryFilter)) return false;
+    if (!matchesCategory(p, categoryFilter)) return false;
+    if (searchText) {
+      const hay = `${p.affiliation} ${p.position} ${p.name} ${p.author} ${p.content}`.toLowerCase();
+      if (!hay.includes(searchText)) return false;
+    }
     if (filter === 'all') return true;
     if (filter === 'hidden') return p.hidden;
     return p.smsStatus === filter;
@@ -224,7 +245,11 @@
 
     const card = el('article', { className: `p-card${p.hidden ? ' is-hidden' : ''}` }, [
       el('div', { className: 'p-head' }, [
-        el('span', { className: 'p-nick', text: p.author }),
+        el('div', { className: 'p-who' }, [
+          el('span', { className: 'p-nick', text: p.name || p.author }),
+          p.position ? el('span', { className: 'p-pos', text: p.position }) : null,
+          p.affiliation ? el('span', { className: 'p-aff', text: p.affiliation }) : null,
+        ]),
         el('span', { className: 'p-time', text: fmtTime(p.createdAt) }),
       ]),
       p.category
@@ -257,6 +282,14 @@
       const label = chip.textContent.replace(/\s*\d+$/, '');
       chip.textContent = `${label} ${counts[chip.dataset.filter]}`;
     });
+
+    // 유형별 개수 표시 (예: ❓ 2030 수업 궁금해요 (3))
+    for (const opt of $('categoryFilter').options) {
+      if (!opt.value) continue;
+      const n = participants.filter((p) => matchesCategory(p, opt.value)).length;
+      const base = opt.value === '@question' ? '❓ 질문만 모아 보기' : opt.dataset.label;
+      opt.textContent = `${base} (${n})`;
+    }
 
     const visible = participants.filter(matches);
     const list = $('list');
@@ -471,6 +504,25 @@
     } catch (err) {
       toast(err.message, true);
     }
+  });
+
+  // 질문·소감 CSV 내려받기 (전화번호 제외, 이름 가림)
+  $('exportCsv').addEventListener('click', async () => {
+    try {
+      const res = await fetch('/api/admin/export.csv', { headers: { Authorization: `Bearer ${getToken()}` } });
+      if (res.status === 401) return logout();
+      if (!res.ok) throw new Error('내려받지 못했습니다.');
+      const url = URL.createObjectURL(await res.blob());
+      const a = el('a', { href: url, download: `배움나눔페스타_질문소감_${new Date().toISOString().slice(0, 10)}.csv` });
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast('CSV 파일을 내려받았습니다.');
+    } catch (err) {
+      toast(err.message, true);
+    }
+    return undefined;
   });
 
   // 2단계 확인: confirm → 확인 문구 직접 입력

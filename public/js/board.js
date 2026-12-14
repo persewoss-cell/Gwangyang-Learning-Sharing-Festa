@@ -13,8 +13,6 @@
   const cards = new Map(); // id -> element
   let firstLoad = true;
 
-  document.getElementById('joinUrl').textContent = location.host;
-
   // id 로부터 항상 같은 난수를 만들어, 다시 그려도 색·기울기가 바뀌지 않게 함
   function seeded(id) {
     let h = 2166136261;

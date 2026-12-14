@@ -51,9 +51,13 @@
             <button class="chip" data-filter="failed">실패</button>
             <button class="chip" data-filter="hidden">숨김</button>
           </div>
-          <select id="categoryFilter" class="select select-small" aria-label="유형으로 거르기">
-            <option value="">모든 유형</option>
-          </select>
+          <div class="list-tools">
+            <select id="categoryFilter" class="select select-small" aria-label="유형으로 거르기">
+              <option value="">모든 유형</option>
+              <option value="@question">❓ 질문만 모아 보기</option>
+            </select>
+            <input id="search" class="input input-small" type="search" placeholder="🔍 소속·이름·글 검색" aria-label="소속·이름·글 검색" />
+          </div>
           <div id="list" class="list"></div>
           <p id="listEmpty" class="muted center hidden">해당하는 참여자가 없습니다.</p>
         </section>
@@ -94,6 +98,14 @@
               </select>
             </label>
             <button id="saveSettings" class="btn btn-primary btn-block">설정 저장</button>
+          </div>
+          <div class="panel">
+            <h2>질문·소감 기록 내려받기</h2>
+            <p class="muted">
+              연구회 성과 정리용으로 모든 글을 엑셀(CSV) 파일로 받습니다. <b>전화번호는 빠지고 이름은 가운데가 가려진</b> 상태로 저장됩니다.
+              전체 데이터 삭제 <b>전에</b> 받아 두세요.
+            </p>
+            <button id="exportCsv" class="btn btn-block">📥 CSV 내려받기</button>
           </div>
           <div class="panel danger-zone">
             <h2>전체 데이터 삭제</h2>

@@ -1,10 +1,10 @@
 body {
   min-height: 100vh;
+  /* 밝은 배경 + 아주 옅은 점무늬 */
   background:
-    radial-gradient(circle at 1px 1px, rgba(120, 90, 50, 0.13) 1px, transparent 0) 0 0 / 22px 22px,
-    #c9a978;
-  /* 코르크 보드 느낌 */
-  background-color: #caa774;
+    radial-gradient(circle at 1px 1px, rgba(20, 35, 90, 0.07) 1px, transparent 0) 0 0 / 24px 24px,
+    linear-gradient(180deg, #f8f9fc, #eef1f7);
+  background-attachment: fixed;
 }
 
 .board-head {
@@ -14,8 +14,8 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  padding: 12px 28px 14px;
+  gap: clamp(16px, 2vw, 36px);
+  padding: 6px 24px 10px;
   background: #fff;
   color: #14235a;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
@@ -32,10 +32,70 @@ body {
   background: linear-gradient(90deg, #f7a21b, #ef3b46 45%, #d6249f);
 }
 
+.brand {
+  min-width: 0;
+}
+
 .board-slogan {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
   margin: 0;
   font-weight: 800;
-  font-size: clamp(13px, 1.1vw, 18px);
+  font-size: clamp(12px, 1vw, 17px);
+}
+
+.booth-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 10px 1px 3px;
+  border-radius: 999px;
+  background: #e8edf8;
+  white-space: nowrap;
+}
+
+/* QR + 안내 (제목 바로 오른쪽) */
+.qr-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 14px 4px 4px;
+  border-radius: 12px;
+  background: #fff7f2;
+  box-shadow: inset 0 0 0 2px #ffd9c7;
+}
+
+.qr {
+  display: block;
+  width: clamp(80px, 5.8vw, 112px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 6px;
+}
+
+.qr-text {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  line-height: 1.3;
+  font-size: clamp(13px, 1.05vw, 19px);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.qr-text b {
+  font-weight: 900;
+}
+
+.qr-text strong {
+  font-size: 1.2em;
+  font-weight: 900;
+  background: linear-gradient(90deg, #f7a21b, #e2232e 50%, #d6249f);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .c-blue {
@@ -52,7 +112,8 @@ body {
 
 .board-head h1 {
   margin: 0;
-  font-size: clamp(22px, 2.6vw, 40px);
+  white-space: nowrap;
+  font-size: clamp(22px, 2.5vw, 46px);
   font-weight: 900;
   letter-spacing: -0.03em;
   line-height: 1.2;
@@ -63,20 +124,6 @@ body {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-}
-
-.board-sub {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 4px 0 0;
-  font-size: clamp(13px, 1.15vw, 19px);
-  font-weight: 700;
-}
-
-.board-head strong {
-  color: #e2232e;
 }
 
 .booth-no {
@@ -91,6 +138,7 @@ body {
 }
 
 .board-meta {
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -230,7 +278,7 @@ body {
 .empty {
   text-align: center;
   font-size: clamp(18px, 2vw, 30px);
-  color: #3a2c19;
+  color: #14235a;
   font-weight: 700;
   margin-top: 12vh;
 }

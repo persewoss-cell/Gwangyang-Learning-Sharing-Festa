@@ -1,6 +1,7 @@
 const path = require('path');
 const express = require('express');
 const helmet = require('helmet');
+const QRCode = require('qrcode');
 
 const { createAuth } = require('./middleware/auth');
 const { createPublicRouter } = require('./routes/public');
@@ -35,6 +36,17 @@ function createApp(config) {
   app.use(express.json({ limit: '200kb' }));
 
   app.get('/healthz', (req, res) => res.json({ ok: true }));
+
+  // 게시판에 띄우는 참여 화면 QR 코드 (접속한 주소 기준으로 자동 생성, PUBLIC_URL 로 바꿀 수 있음)
+  app.get('/qr.svg', async (req, res, next) => {
+    try {
+      const target = process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}/`;
+      const svg = await QRCode.toString(target, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#14235a', light: '#ffffff' } });
+      res.type('image/svg+xml').set('Cache-Control', 'public, max-age=600').send(svg);
+    } catch (err) {
+      next(err);
+    }
+  });
 
   app.use('/api/admin', createAdminRouter(config, auth));
   app.use('/api', createPublicRouter(config));

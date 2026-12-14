@@ -387,3 +387,23 @@ test('전체 데이터 삭제: 확인 문구가 있어야 하고, 참여자를 �
   await admin('post', '/wipe').send({ confirm: '전체삭제', includeCoupons: true }).expect(200);
   assert.equal(await Coupon.countDocuments(), 0);
 });
+
+test('게시판 QR 코드: 접속 주소로 SVG 를 만든다', async () => {
+  const r = await request(app).get('/qr.svg').set('Host', 'festa.example.com').expect(200);
+  assert.match(r.headers['content-type'], /image\/svg\+xml/);
+  const svg = r.text || Buffer.from(r.body).toString('utf8');
+  assert.match(svg, /^<svg/);
+});
+
+test('관리자 CSV 내려받기: 전화번호 없이, 이름은 가운데 가림, 엑셀 수식 방지', async () => {
+  await submit({ phone: '010-4545-6767', name: '홍길동', category: 'q_2030', content: '=HYPERLINK("x")' }).expect(201);
+  await submit({ phone: '010-4545-6768', name: '이몽룡', category: 'etc', content: '기타 의견, "따옴표"' }).expect(201);
+  await request(app).get('/api/admin/export.csv').expect(401);
+  const r = await admin('get', '/export.csv').expect(200);
+  assert.match(r.headers['content-type'], /text\/csv/);
+  assert.ok(r.text.startsWith('﻿'));
+  assert.ok(!r.text.includes('4545') && !r.text.includes('홍길동') && !r.text.includes('이몽룡'));
+  assert.ok(r.text.includes('"홍○동"') && r.text.includes('"궁금한 점 질문하기"') && r.text.includes('"기타"'));
+  assert.ok(r.text.includes(`"'=HYPERLINK(""x"")"`), '수식은 앞에 작은따옴표');
+  assert.ok(r.text.includes('"기타 의견, ""따옴표"""'));
+});
