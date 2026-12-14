@@ -19,6 +19,10 @@ const CATEGORY_GROUPS = [
       { key: 'r_cheer', emoji: '🙌', label: '응원·감사 한마디', placeholder: '연구회·연구학교 선생님들께 응원 한마디!' },
     ],
   },
+  {
+    label: '기타',
+    items: [{ key: 'etc', emoji: '✏️', label: '기타 남기고 싶은 말', placeholder: '그 밖에 남기고 싶은 말을 자유롭게 적어 주세요.' }],
+  },
 ];
 
 const CATEGORIES = CATEGORY_GROUPS.flatMap((g) =>

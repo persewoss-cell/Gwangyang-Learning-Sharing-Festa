@@ -115,10 +115,10 @@ test('1-d. 소속·직위·이름·유형은 필수, 유형은 목록에 있는 
   assert.equal(p.affiliation, '광양중동초');
 });
 
-test('1-e. 유형 목록 8가지가 /api/status 로 제공된다', async () => {
+test('1-e. 유형 목록 9가지가 /api/status 로 제공된다', async () => {
   const r = await request(app).get('/api/status').expect(200);
   const keys = r.body.categoryGroups.flatMap((g) => g.items.map((i) => i.key));
-  assert.deepEqual(keys, ['q_2030', 'q_school', 'q_join', 'q_material', 'r_booth', 'r_apply', 'r_future', 'r_cheer']);
+  assert.deepEqual(keys, ['q_2030', 'q_school', 'q_join', 'q_material', 'r_booth', 'r_apply', 'r_future', 'r_cheer', 'etc']);
 });
 
 // ── 2. 전화번호 비노출 ───────────────────────────────────
