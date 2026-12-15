@@ -17,7 +17,8 @@ function loadConfig(overrides = {}) {
     port: Number(env.PORT) || 3000,
     mongodbUri: get('MONGODB_URI'),
     adminPassword: get('ADMIN_PASSWORD'),
-    phoneHashSalt: get('PHONE_HASH_SALT'),
+    // 이름 중복 확인·참가자 화면 열쇠·관리자 로그인 서명에 쓰는 비밀 값 (환경변수 이름은 이전 버전과 같게 유지)
+    secret: get('PHONE_HASH_SALT'),
 
     // 행사 기본값 (관리자 화면의 '설정'에서 대부분 바꿀 수 있습니다)
     maxContentLength: 100, // 글 최대 글자 수
@@ -26,7 +27,7 @@ function loadConfig(overrides = {}) {
     adminTokenHours: 12, // 관리자 로그인 유지 시간
   };
 
-  if (config.phoneHashSalt.length < 16) {
+  if (config.secret.length < 16) {
     throw new Error('PHONE_HASH_SALT 는 최소 16자 이상이어야 합니다 (32자 이상 권장).');
   }
   return config;

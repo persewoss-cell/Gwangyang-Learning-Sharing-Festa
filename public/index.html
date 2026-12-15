@@ -32,7 +32,7 @@
           <path d="M4 15 C 80 2, 200 2, 296 6 C 200 7, 90 9, 4 15 Z" fill="url(#swooshGrad)" />
         </svg>
         <p class="booth"><span class="booth-no">2</span>2030 수업 연구회 · 연구학교</p>
-        <p class="cta">한마디 남기고 쿠폰 받아 가세요!</p>
+        <p class="cta">한마디 남기고 기념품 받아 가세요!</p>
       </header>
 
       <div id="closed" class="notice notice-error hidden" role="alert"></div>
@@ -58,25 +58,6 @@
         </fieldset>
 
         <fieldset class="group">
-          <legend class="group-title">쿠폰 받을 번호</legend>
-          <label class="field">
-            <span class="sr-only">전화번호</span>
-            <input
-              class="input"
-              id="phone"
-              type="tel"
-              inputmode="numeric"
-              autocomplete="tel"
-              maxlength="13"
-              enterkeyhint="next"
-              required
-              placeholder="010-0000-0000"
-            />
-            <span class="field-hint">쿠폰 문자를 받을 번호예요. 게시판에는 보이지 않아요.</span>
-          </label>
-        </fieldset>
-
-        <fieldset class="group">
           <legend class="group-title">남길 글</legend>
           <label class="field">
             <span class="field-label">유형</span>
@@ -91,21 +72,41 @@
           </label>
         </fieldset>
 
-        <label class="consent">
-          <input type="checkbox" id="consent" required />
-          <span>
-            <strong>[필수] 개인정보 수집·이용 동의</strong><br />
-            전화번호는 쿠폰 발송 목적으로만 사용하며, 행사 종료 후 즉시 파기합니다.
-          </span>
-        </label>
+        <p class="privacy">
+          입력한 소속·직위·이름은 게시판 표시(이름 가운데 가림)와 기념품 지급 확인에만 쓰고, 행사 종료 후 즉시 삭제합니다.
+        </p>
 
         <div id="error" class="notice notice-error hidden" role="alert"></div>
 
         <button class="btn btn-primary btn-block btn-submit" id="submit" type="submit">등록하기</button>
       </form>
 
+      <!-- 등록 후: 내 포스트잇 + 운영진 확인 -->
+      <section id="mine" class="mine hidden" aria-live="polite">
+        <p class="mine-title" id="mineTitle">🎉 등록되었습니다!</p>
+        <article class="my-note" id="myNote">
+          <span class="my-note-tag" id="myTag"></span>
+          <p class="my-note-content" id="myContent"></p>
+          <p class="my-note-author" id="myAuthor"></p>
+        </article>
+
+        <div class="gift-box" id="giftBox">
+          <p class="gift-guide" id="giftGuide">운영진에게 보여주시고 기념품을 수령하세요.</p>
+          <button type="button" class="btn btn-primary btn-block btn-confirm" id="confirmBtn">운영진 확인</button>
+          <p class="gift-warn" id="giftWarn">※ 운영진이 누르는 버튼입니다. 직접 누르시면 기념품을 받으실 수 없어요.</p>
+        </div>
+
+        <div class="gift-done hidden" id="giftDone">
+          <div class="gift-stamp">✅ 기념품 수령 완료</div>
+          <p class="gift-time" id="giftTime"></p>
+          <p>참여해 주셔서 감사합니다!</p>
+        </div>
+
+        <a class="btn btn-block btn-board" href="/board">게시판 보러 가기</a>
+      </section>
+
       <section id="done" class="card done hidden" aria-live="polite">
-        <div class="done-emoji" id="doneEmoji">🎉</div>
+        <div class="done-emoji">🙏</div>
         <p class="done-msg" id="doneMsg"></p>
         <a class="btn btn-block" href="/board">게시판 보러 가기</a>
       </section>

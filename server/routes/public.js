@@ -1,22 +1,24 @@
-// 공개 API — 참여 제출, 게시판 글 목록, 접수 상태.
-// ⚠️ 이 파일의 어떤 응답에도 전화번호(원문·해시·암호문)와 이름 전체를 넣지 않습니다.
+// 공개 API — 참여 제출, 내 포스트잇(운영진 확인), 게시판 글 목록, 접수 상태.
+// ⚠️ 게시판 응답에는 이름 전체를 넣지 않습니다(가운데 가림). 이름 전체는 작성자 본인 화면과 관리자 화면에만.
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 
 const Participant = require('../models/Participant');
-const Coupon = require('../models/Coupon');
 const { getSettings } = require('../db');
+const { giveGift } = require('../gift');
 const { CATEGORY_GROUPS, categoryInfo } = require('../categories');
-const { normalizePhone, hashPhone, encryptPhone } = require('../utils/phone');
 const { sanitizeText, checkProfanity } = require('../utils/filter');
-const { publicAuthor } = require('../utils/name');
+const { publicAuthor, fullAuthor } = require('../utils/name');
+const { hashIdentity, newToken, hashToken } = require('../utils/identity');
 
 const MESSAGES = {
-  success: '등록되었습니다. 운영진이 확인 후 쿠폰 문자를 보내드려요',
-  successSoldOut: '등록되었습니다. 다만 쿠폰이 모두 소진되었습니다.',
+  success: '등록되었습니다! 운영진에게 보여주시고 기념품을 수령하세요.',
+  successSoldOut: '등록되었습니다! 다만 기념품이 모두 소진되었습니다.',
   duplicate: '이미 참여하셨습니다',
-  soldOutClosed: '쿠폰이 모두 소진되어 참여 접수를 마감했습니다.',
   closed: '지금은 참여 접수를 받지 않습니다.',
+  giftGiven: '기념품 수령 완료! 참여해 주셔서 감사합니다.',
+  giftAlready: '이미 기념품을 받으셨습니다.',
+  noStock: '기념품이 모두 소진되었습니다.',
 };
 
 const FIELD_LIMITS = { affiliation: 30, position: 20, name: 20 };
@@ -32,13 +34,17 @@ function toPublicPost(p) {
   };
 }
 
-/** 남은 쿠폰 수 - 아직 쿠폰을 받지 못한 (숨김 아닌) 대기자 수 */
-async function computeSoldOut() {
-  const [available, waiting] = await Promise.all([
-    Coupon.countDocuments({ status: 'available' }),
-    Participant.countDocuments({ couponId: null, hidden: false }),
-  ]);
-  return { soldOut: available - waiting <= 0, available, waiting };
+// 작성자 본인 휴대폰에 보여 주는 내 포스트잇 (운영진이 누구인지 확인할 수 있게 이름 전체)
+function toOwnPost(p, settings) {
+  return {
+    id: String(p._id),
+    author: fullAuthor(p),
+    category: categoryInfo(p.category),
+    content: p.content,
+    createdAt: p.createdAt,
+    giftedAt: p.giftedAt || null,
+    giftAvailable: settings.giftStock > 0,
+  };
 }
 
 function createPublicRouter(config) {
@@ -62,16 +68,21 @@ function createPublicRouter(config) {
     message: tooMany,
   });
 
+  // 참가자 휴대폰의 열쇠(토큰)로 본인 글 찾기
+  async function findOwnPost(req) {
+    const token = String(req.get('x-post-token') || '');
+    if (token.length < 20 || token.length > 100) return null;
+    return Participant.findOne({ tokenHash: hashToken(token) }).lean();
+  }
+
   router.get('/status', async (req, res, next) => {
     try {
       const settings = await getSettings();
-      const { soldOut } = await computeSoldOut();
-      const closedBySoldOut = soldOut && settings.soldOutMode === 'close';
       res.set('Cache-Control', 'no-store');
       res.json({
-        acceptingOpen: settings.acceptingOpen && !closedBySoldOut,
-        soldOut,
-        closedMessage: !settings.acceptingOpen ? MESSAGES.closed : closedBySoldOut ? MESSAGES.soldOutClosed : null,
+        acceptingOpen: settings.acceptingOpen,
+        closedMessage: settings.acceptingOpen ? null : MESSAGES.closed,
+        giftAvailable: settings.giftStock > 0,
         maxContentLength: config.maxContentLength,
         fieldLimits: FIELD_LIMITS,
         categoryGroups: CATEGORY_GROUPS,
@@ -87,13 +98,6 @@ function createPublicRouter(config) {
       if (!settings.acceptingOpen) return res.status(403).json({ error: MESSAGES.closed, closed: true });
 
       const body = req.body || {};
-      if (body.consent !== true && String(body.consent) !== 'true') {
-        return res.status(400).json({ error: '개인정보 수집·이용에 동의해 주세요.' });
-      }
-
-      const phone = normalizePhone(body.phone);
-      if (!phone) return res.status(400).json({ error: '전화번호를 010으로 시작하는 11자리로 입력해 주세요.' });
-
       const fields = {};
       const fieldNames = { affiliation: '소속', position: '직위', name: '이름' };
       for (const [key, label] of Object.entries(fieldNames)) {
@@ -121,39 +125,71 @@ function createPublicRouter(config) {
       if (!contentCheck.ok) return res.status(400).json({ error: contentCheck.reason });
       content = contentCheck.text;
 
-      const phoneHash = hashPhone(phone, config.phoneHashSalt);
-
-      // 빠른 중복 확인 (최종 보장은 아래 unique 인덱스)
-      if (await Participant.exists({ phoneHash })) {
+      // 같은 소속+이름은 한 번만 (최종 보장은 unique 인덱스)
+      const identityHash = hashIdentity(fields.affiliation, fields.name, config.secret);
+      if (await Participant.exists({ identityHash })) {
         return res.status(409).json({ error: MESSAGES.duplicate, duplicate: true });
       }
 
-      const { soldOut } = await computeSoldOut();
-      if (soldOut && settings.soldOutMode === 'close') {
-        return res.status(403).json({ error: MESSAGES.soldOutClosed, soldOut: true, closed: true });
-      }
-
+      const token = newToken();
+      let created;
       try {
-        await Participant.create({
+        created = await Participant.create({
           ...fields,
           category: category.key,
           content,
-          phoneHash,
-          phoneEncrypted: encryptPhone(phone, config.phoneHashSalt),
+          identityHash,
+          tokenHash: hashToken(token),
         });
       } catch (err) {
         if (err && err.code === 11000) {
-          // 동시에 들어온 같은 번호 요청 — 하나만 저장되고 나머지는 여기로 옵니다.
+          // 동시에 들어온 같은 사람 요청 — 하나만 저장되고 나머지는 여기로 옵니다.
           return res.status(409).json({ error: MESSAGES.duplicate, duplicate: true });
         }
         throw err;
       }
 
+      const giftAvailable = settings.giftStock > 0;
       return res.status(201).json({
         ok: true,
-        soldOut,
-        message: soldOut ? MESSAGES.successSoldOut : MESSAGES.success,
+        token, // 참가자 휴대폰에만 저장 (서버에는 해시만 보관)
+        post: toOwnPost(created.toObject(), settings),
+        message: giftAvailable ? MESSAGES.success : MESSAGES.successSoldOut,
       });
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  // 내 포스트잇 다시 보기 (창을 닫았다 열어도 같은 화면)
+  router.get('/my-post', async (req, res, next) => {
+    try {
+      const p = await findOwnPost(req);
+      res.set('Cache-Control', 'no-store');
+      if (!p) return res.status(404).json({ error: '등록된 글을 찾을 수 없습니다.' });
+      return res.json({ post: toOwnPost(p, await getSettings()) });
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  // [운영진 확인] — 기념품 지급 처리
+  router.post('/my-post/confirm', async (req, res, next) => {
+    try {
+      const p = await findOwnPost(req);
+      if (!p) return res.status(404).json({ error: '등록된 글을 찾을 수 없습니다.' });
+      const result = await giveGift(p._id, 'participant');
+      const settings = await getSettings();
+      if (result.status === 'given') {
+        return res.json({ ok: true, message: MESSAGES.giftGiven, post: toOwnPost(result.participant, settings) });
+      }
+      if (result.status === 'already') {
+        return res.status(409).json({ error: MESSAGES.giftAlready, post: toOwnPost(result.participant, settings) });
+      }
+      if (result.status === 'no_stock') {
+        return res.status(409).json({ error: MESSAGES.noStock, noStock: true, post: toOwnPost(p, settings) });
+      }
+      return res.status(404).json({ error: '등록된 글을 찾을 수 없습니다.' });
     } catch (err) {
       return next(err);
     }
@@ -165,7 +201,6 @@ function createPublicRouter(config) {
       const posts = await Participant.find({ hidden: false })
         .sort({ createdAt: -1, _id: -1 })
         .limit(config.boardLimit)
-        // 전화번호 필드는 아예 조회하지 않음
         .select({ affiliation: 1, position: 1, name: 1, nickname: 1, category: 1, content: 1, createdAt: 1 })
         .lean();
       res.set('Cache-Control', 'no-store');
@@ -178,4 +213,4 @@ function createPublicRouter(config) {
   return router;
 }
 
-module.exports = { createPublicRouter, computeSoldOut, MESSAGES, FIELD_LIMITS };
+module.exports = { createPublicRouter, MESSAGES, FIELD_LIMITS };

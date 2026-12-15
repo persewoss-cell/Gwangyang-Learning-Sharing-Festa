@@ -6,7 +6,7 @@ const crypto = require('crypto');
 function createAuth(config) {
   const key = crypto
     .createHash('sha256')
-    .update(`admin-token:${config.adminPassword}:${config.phoneHashSalt}`)
+    .update(`admin-token:${config.adminPassword}:${config.secret}`)
     .digest();
 
   function sign(payload) {

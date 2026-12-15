@@ -1,4 +1,4 @@
-// 참여 화면
+// 참여 화면 — 작성 → 내 포스트잇 화면 → [운영진 확인]으로 기념품 지급
 (function () {
   'use strict';
 
@@ -8,22 +8,45 @@
   const submitBtn = $('submit');
   const categorySelect = $('category');
   const contentBox = $('content');
+  const TOKEN_KEY = 'festa-post-token';
 
   let maxLength = 100;
   const placeholders = new Map(); // 유형 key -> 안내 문구
 
+  // ── 브라우저 저장소 (사생활 보호 모드 등에서 실패해도 동작하게) ──
+  const store = {
+    get(k) {
+      try {
+        return localStorage.getItem(k);
+      } catch {
+        return null;
+      }
+    },
+    set(k, v) {
+      try {
+        localStorage.setItem(k, v);
+      } catch {
+        /* 저장 못 해도 이번 화면에서는 계속 사용 가능 */
+      }
+    },
+    remove(k) {
+      try {
+        localStorage.removeItem(k);
+      } catch {
+        /* 무시 */
+      }
+    },
+  };
+  let postToken = store.get(TOKEN_KEY);
+
   // 기기 식별용 무작위 ID (rate limit 에만 사용, 개인정보 아님)
   function deviceId() {
-    try {
-      let id = localStorage.getItem('festa-device-id');
-      if (!id) {
-        id = (crypto.randomUUID && crypto.randomUUID()) || String(Math.random()).slice(2) + Date.now();
-        localStorage.setItem('festa-device-id', id);
-      }
-      return id;
-    } catch {
-      return 'no-storage';
+    let id = store.get('festa-device-id');
+    if (!id) {
+      id = (crypto.randomUUID && crypto.randomUUID()) || String(Math.random()).slice(2) + Date.now();
+      store.set('festa-device-id', id);
     }
+    return id;
   }
 
   function showError(msg) {
@@ -32,19 +55,7 @@
     if (msg) errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
-  // 010-1234-5678 형태로 자동 하이픈
-  function formatPhoneInput(v) {
-    const d = v.replace(/\D/g, '').slice(0, 11);
-    if (d.length < 4) return d;
-    if (d.length < 8) return `${d.slice(0, 3)}-${d.slice(3)}`;
-    return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`;
-  }
-
   const charCount = (s) => Array.from(s).length;
-
-  $('phone').addEventListener('input', (e) => {
-    e.target.value = formatPhoneInput(e.target.value);
-  });
 
   contentBox.addEventListener('input', () => {
     const chars = Array.from(contentBox.value);
@@ -77,25 +88,89 @@
     if (!$('affiliation').value.trim()) return ['소속을 입력해 주세요.', 'affiliation'];
     if (!$('position').value.trim()) return ['직위를 입력해 주세요.', 'position'];
     if (!$('name').value.trim()) return ['이름을 입력해 주세요.', 'name'];
-    if (!/^010\d{8}$/.test($('phone').value.replace(/\D/g, ''))) {
-      return ['전화번호를 010으로 시작하는 11자리로 입력해 주세요.', 'phone'];
-    }
     if (!categorySelect.value) return ['글 유형을 선택해 주세요.', 'category'];
     const content = contentBox.value.trim();
     if (!content) return ['글 내용을 입력해 주세요.', 'content'];
     if (charCount(content) > maxLength) return [`글은 ${maxLength}자 이내로 써 주세요.`, 'content'];
-    if (!$('consent').checked) return ['개인정보 수집·이용에 동의해 주세요.', 'consent'];
     return null;
   }
 
-  function showDone(message, soldOut) {
+  function fmtTime(iso) {
+    return new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  // ── 내 포스트잇 화면 ─────────────────────────────────
+  function showMine(post, { fresh } = {}) {
     form.classList.add('hidden');
-    $('doneEmoji').textContent = soldOut ? '🙏' : '🎉';
+    $('closed').classList.add('hidden');
+    $('mineTitle').textContent = fresh ? '🎉 등록되었습니다!' : '📌 내가 남긴 포스트잇';
+
+    const tag = $('myTag');
+    if (post.category) {
+      tag.textContent = `${post.category.emoji} ${post.category.label}`; // textContent → XSS 방지
+      tag.classList.toggle('is-question', Boolean(post.category.isQuestion));
+      tag.classList.remove('hidden');
+    } else {
+      tag.classList.add('hidden');
+    }
+    $('myContent').textContent = post.content;
+    $('myAuthor').textContent = post.author;
+
+    const giftBox = $('giftBox');
+    if (post.giftedAt) {
+      giftBox.classList.add('hidden');
+      $('giftTime').textContent = `${fmtTime(post.giftedAt)} 수령`;
+      $('giftDone').classList.remove('hidden');
+    } else {
+      $('giftDone').classList.add('hidden');
+      giftBox.classList.remove('hidden');
+      const soldOut = !post.giftAvailable;
+      giftBox.classList.toggle('sold-out', soldOut);
+      $('giftGuide').textContent = soldOut
+        ? '기념품이 모두 소진되었습니다. 참여해 주셔서 감사합니다!'
+        : '운영진에게 보여주시고 기념품을 수령하세요.';
+      $('confirmBtn').classList.toggle('hidden', soldOut);
+      $('giftWarn').classList.toggle('hidden', soldOut);
+    }
+    $('mine').classList.remove('hidden');
+    if (fresh) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function showDone(message) {
+    form.classList.add('hidden');
     $('doneMsg').textContent = message;
     $('done').classList.remove('hidden');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  // [운영진 확인]
+  $('confirmBtn').addEventListener('click', async () => {
+    if (!confirm('기념품을 지급할까요?\n(운영진이 누르는 버튼입니다)')) return;
+    const btn = $('confirmBtn');
+    btn.disabled = true;
+    btn.textContent = '처리 중…';
+    try {
+      const res = await fetch('/api/my-post/confirm', { method: 'POST', headers: { 'X-Post-Token': postToken || '' } });
+      const data = await res.json().catch(() => ({}));
+      if (data.post) showMine(data.post);
+      if (!res.ok && data.error) alert(data.error);
+      if (res.status === 404) resetToForm();
+    } catch {
+      alert('인터넷 연결을 확인하고 다시 눌러 주세요.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '운영진 확인';
+    }
+  });
+
+  function resetToForm() {
+    postToken = null;
+    store.remove(TOKEN_KEY);
+    $('mine').classList.add('hidden');
+    form.classList.remove('hidden');
+  }
+
+  // ── 제출 ───────────────────────────────────────────
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const problem = validate();
@@ -116,15 +191,17 @@
           affiliation: $('affiliation').value.trim(),
           position: $('position').value.trim(),
           name: $('name').value.trim(),
-          phone: $('phone').value,
           category: categorySelect.value,
           content: contentBox.value.trim(),
-          consent: true,
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok) return showDone(data.message, data.soldOut);
-      if (data.duplicate) return showDone(data.error || '이미 참여하셨습니다', true);
+      if (res.ok) {
+        postToken = data.token;
+        store.set(TOKEN_KEY, data.token); // 창을 닫았다 열어도 내 포스트잇이 다시 뜨게
+        return showMine(data.post, { fresh: true });
+      }
+      if (data.duplicate) return showDone(data.error || '이미 참여하셨습니다');
       if (data.closed) {
         $('closed').textContent = data.error;
         $('closed').classList.remove('hidden');
@@ -140,6 +217,23 @@
     }
   });
 
+  // ── 시작: 이미 이 휴대폰에서 참여했다면 내 포스트잇 화면으로 ──
+  async function loadMyPost() {
+    if (!postToken) return false;
+    try {
+      const res = await fetch('/api/my-post', { headers: { 'X-Post-Token': postToken }, cache: 'no-store' });
+      if (res.status === 404) {
+        resetToForm(); // 관리자가 데이터를 지운 경우 등
+        return false;
+      }
+      const data = await res.json();
+      showMine(data.post);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async function loadStatus() {
     try {
       const res = await fetch('/api/status', { cache: 'no-store' });
@@ -148,18 +242,28 @@
       $('max').textContent = String(maxLength);
       contentBox.maxLength = maxLength;
       buildCategoryOptions(s.categoryGroups || []);
-      if (!s.acceptingOpen) {
-        $('closed').textContent = s.closedMessage || '지금은 참여 접수를 받지 않습니다.';
-        $('closed').classList.remove('hidden');
-        form.classList.add('hidden');
-      } else if (s.soldOut) {
-        $('closed').textContent = '안내: 쿠폰이 모두 소진되었습니다. 글은 계속 남길 수 있어요.';
-        $('closed').classList.remove('hidden', 'notice-error');
-      }
+      return s;
     } catch {
       showError('접속이 원활하지 않아요. 새로고침해 주세요.');
+      return null;
     }
   }
 
-  loadStatus();
+  (async () => {
+    const [s, hasPost] = await Promise.all([loadStatus(), loadMyPost()]);
+    if (hasPost || !s) return;
+    if (!s.acceptingOpen) {
+      $('closed').textContent = s.closedMessage || '지금은 참여 접수를 받지 않습니다.';
+      $('closed').classList.remove('hidden');
+      form.classList.add('hidden');
+    } else if (!s.giftAvailable) {
+      $('closed').textContent = '안내: 기념품이 모두 소진되었습니다. 글은 계속 남길 수 있어요.';
+      $('closed').classList.remove('hidden', 'notice-error');
+    }
+  })();
+
+  // 다른 앱에 갔다 돌아오면 지급 상태 새로고침
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && postToken && !$('mine').classList.contains('hidden')) loadMyPost();
+  });
 })();
