@@ -1,6 +1,16 @@
-// '남길 글' 유형 목록 — 2번 부스 "2030 수업 연구회 · 연구학교"
+// '남길 글' 유형 목록 — 부스 "한지샘 한자교육 & 2030 수업 연구회 · 연구학교"
+// theme: 'hanji' 는 한지샘 유형 (게시판·관리자에서 분홍색으로 구분)
+// question: true 인 유형은 관리자 '질문만 모아 보기'에 포함됩니다.
 // 순서·문구를 바꾸려면 이 파일만 고치면 됩니다. (key 는 DB 에 저장되므로 행사 중에는 바꾸지 마세요)
 const CATEGORY_GROUPS = [
+  {
+    label: '한지샘 한자교육',
+    theme: 'hanji',
+    items: [
+      { key: 'h_q', emoji: '🀄', label: '한지샘 궁금해요', question: true, placeholder: '한지샘 한자교육에 대해 궁금한 점을 적어 주세요.' },
+      { key: 'h_apply', emoji: '📖', label: '한자 수업 적용', placeholder: '우리 반·우리 학교에서 해 보고 싶은 한자 수업, 받고 싶은 자료를 적어 주세요.' },
+    ],
+  },
   {
     label: '궁금한 점 질문하기',
     items: [
@@ -26,13 +36,18 @@ const CATEGORY_GROUPS = [
 ];
 
 const CATEGORIES = CATEGORY_GROUPS.flatMap((g) =>
-  g.items.map((item) => ({ ...item, group: g.label, isQuestion: item.key.startsWith('q_') }))
+  g.items.map((item) => ({
+    ...item,
+    group: g.label,
+    theme: g.theme || null,
+    isQuestion: Boolean(item.question) || item.key.startsWith('q_'),
+  }))
 );
 const CATEGORY_BY_KEY = new Map(CATEGORIES.map((c) => [c.key, c]));
 
 function categoryInfo(key) {
   const c = CATEGORY_BY_KEY.get(key);
-  return c ? { key: c.key, emoji: c.emoji, label: c.label, isQuestion: c.isQuestion } : null;
+  return c ? { key: c.key, emoji: c.emoji, label: c.label, isQuestion: c.isQuestion, theme: c.theme } : null;
 }
 
 module.exports = { CATEGORY_GROUPS, CATEGORIES, CATEGORY_BY_KEY, categoryInfo };

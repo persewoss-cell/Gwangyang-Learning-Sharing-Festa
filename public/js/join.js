@@ -109,6 +109,7 @@
     if (post.category) {
       tag.textContent = `${post.category.emoji} ${post.category.label}`; // textContent → XSS 방지
       tag.classList.toggle('is-question', Boolean(post.category.isQuestion));
+      tag.classList.toggle('is-hanji', post.category.theme === 'hanji');
       tag.classList.remove('hidden');
     } else {
       tag.classList.add('hidden');

@@ -193,6 +193,11 @@ body {
   color: #14235a;
 }
 
+.p-cat.is-hanji {
+  background: #fde7ef;
+  color: #a3174f;
+}
+
 .list-tools {
   display: grid;
   grid-template-columns: 1fr 1fr;

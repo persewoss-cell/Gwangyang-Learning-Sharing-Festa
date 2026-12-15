@@ -41,7 +41,7 @@
 
     if (post.category) {
       const tag = document.createElement('span');
-      tag.className = `note-tag${post.category.isQuestion ? ' is-question' : ''}`;
+      tag.className = `note-tag${post.category.isQuestion ? ' is-question' : ''}${post.category.theme === 'hanji' ? ' is-hanji' : ''}`;
       tag.textContent = `${post.category.emoji} ${post.category.label}`;
       el.appendChild(tag);
     }

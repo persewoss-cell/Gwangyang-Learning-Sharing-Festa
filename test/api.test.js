@@ -110,10 +110,23 @@ test('소속·직위·이름·유형은 필수, 유형은 목록에 있는 값�
   assert.equal(await Participant.countDocuments(), 0);
 });
 
-test('유형 목록 9가지가 /api/status 로 제공된다', async () => {
+test('유형 목록 11가지(한지샘 묶음 먼저)가 /api/status 로 제공된다', async () => {
   const r = await request(app).get('/api/status').expect(200);
+  assert.equal(r.body.categoryGroups[0].label, '한지샘 한자교육');
   const keys = r.body.categoryGroups.flatMap((g) => g.items.map((i) => i.key));
-  assert.deepEqual(keys, ['q_2030', 'q_school', 'q_join', 'q_material', 'r_booth', 'r_apply', 'r_future', 'r_cheer', 'etc']);
+  assert.deepEqual(keys, ['h_q', 'h_apply', 'q_2030', 'q_school', 'q_join', 'q_material', 'r_booth', 'r_apply', 'r_future', 'r_cheer', 'etc']);
+});
+
+test('한지샘 유형은 분홍 테마로 게시판에 나가고, 한지샘 궁금해요는 질문으로 분류된다', async () => {
+  await submit({ name: '이한지', category: 'h_q', content: '한자 수업 몇 학년부터?' }).expect(201);
+  await submit({ name: '박한자', category: 'h_apply', content: '우리 반도 해 보고 싶어요' }).expect(201);
+  const r = await request(app).get('/api/posts').expect(200);
+  const q = r.body.posts.find((p) => p.category.key === 'h_q');
+  const a = r.body.posts.find((p) => p.category.key === 'h_apply');
+  assert.equal(q.category.theme, 'hanji');
+  assert.equal(q.category.isQuestion, true);
+  assert.equal(a.category.theme, 'hanji');
+  assert.equal(a.category.isQuestion, false);
 });
 
 test('창을 닫았다 열어도 열쇠로 내 포스트잇을 다시 볼 수 있고, 열쇠가 틀리면 못 본다', async () => {

@@ -223,7 +223,7 @@
       el('div', { className: 'p-head' }, [whoBlock(p), el('span', { className: 'p-time', text: fmtTime(p.createdAt) })]),
       p.category
         ? el('span', {
-            className: `p-cat${p.category.isQuestion ? ' is-question' : ''}`,
+            className: `p-cat${p.category.isQuestion ? ' is-question' : ''}${p.category.theme === 'hanji' ? ' is-hanji' : ''}`,
             text: `${p.category.emoji} ${p.category.label}`,
           })
         : null,
