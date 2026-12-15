@@ -113,5 +113,34 @@
     else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
   });
 
+  // 머리글 1·3번째 줄(슬로건, 부스 이름)을 큰 제목 너비에 좌우가 딱 맞게 글자 크기 조정
+  function fitHeadLines() {
+    const h1 = document.querySelector('.board-head h1');
+    if (!h1) return;
+    const target = h1.scrollWidth;
+    for (const line of document.querySelectorAll('.fit-line')) {
+      const inner = line.querySelector('.fit-inner');
+      if (!inner) continue;
+      let size = 20;
+      line.style.fontSize = `${size}px`;
+      // 글자 크기에 거의 비례하므로 두 번 보정하면 1px 안쪽으로 맞음
+      for (let i = 0; i < 3; i += 1) {
+        const w = inner.getBoundingClientRect().width;
+        if (!w) break;
+        size *= target / w;
+        line.style.fontSize = `${size.toFixed(2)}px`;
+      }
+    }
+  }
+  let fitTimer;
+  const scheduleFit = () => {
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(fitHeadLines, 80);
+  };
+  window.addEventListener('resize', scheduleFit);
+  document.addEventListener('fullscreenchange', scheduleFit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHeadLines);
+  fitHeadLines();
+
   poll();
 })();

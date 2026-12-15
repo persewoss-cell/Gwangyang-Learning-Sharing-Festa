@@ -15,7 +15,7 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: clamp(16px, 2vw, 36px);
-  padding: 6px 24px 10px;
+  padding: 6px 24px 11px;
   background: #fff;
   color: #14235a;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
@@ -32,29 +32,48 @@ body {
   background: linear-gradient(90deg, #f7a21b, #ef3b46 45%, #d6249f);
 }
 
+/* 세 줄 묶음: 너비는 큰 제목(h1)이 정하고, 위·아래 줄은 그 너비에 맞춤 */
 .brand {
-  min-width: 0;
-}
-
-.board-slogan {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  margin: 0;
-  font-weight: 800;
-  font-size: clamp(12px, 1vw, 17px);
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+  width: max-content;
 }
 
-.booth-tag {
+.fit-line {
+  margin: 0;
+  line-height: 1.25;
+  white-space: nowrap;
+  font-size: clamp(14px, 1.3vw, 26px); /* 스크립트가 덮어씀 (스크립트 전 기본값) */
+}
+
+.fit-inner {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   white-space: nowrap;
 }
 
+.board-slogan {
+  font-weight: 800;
+}
+
+.board-slogan .fit-inner {
+  display: inline-block; /* flex 이면 쉼표 뒤 띄어쓰기가 사라짐 */
+}
+
+.booth-tag {
+  font-weight: 800;
+  padding-bottom: 2px;
+}
+
+.booth-tag .fit-inner {
+  gap: 0.35em;
+}
+
 .booth-name {
-  padding: 1px 10px;
+  padding: 0.05em 0.6em;
   border-radius: 999px;
   background: #e8edf8;
 }
@@ -123,12 +142,13 @@ body {
 }
 
 .board-head h1 {
+  align-self: flex-start; /* 제목 글자 너비 그대로 (위·아래 줄의 기준) */
   margin: 0;
   white-space: nowrap;
   font-size: clamp(22px, 2.5vw, 46px);
   font-weight: 900;
   letter-spacing: -0.03em;
-  line-height: 1.2;
+  line-height: 1.1;
 }
 
 .t-point {
