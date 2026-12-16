@@ -183,7 +183,9 @@ test('기념품이 0개면: 글은 접수되고 소진 안내, 확인을 눌러�
   assert.equal(status.body.giftAvailable, false);
 
   const r = await submit().expect(201);
-  assert.equal(r.body.message, '등록되었습니다! 다만 기념품이 모두 소진되었습니다.');
+  assert.equal(r.body.message, '등록되었습니다! 참여해 주셔서 감사합니다.');
+  assert.doesNotMatch(r.body.message, /기념품/);
+  assert.equal((await request(app).get('/api/posts').expect(200)).body.giftAvailable, false);
   assert.equal(r.body.post.giftAvailable, false);
   const c = await confirmGift(r.body.token).expect(409);
   assert.equal(c.body.noStock, true);

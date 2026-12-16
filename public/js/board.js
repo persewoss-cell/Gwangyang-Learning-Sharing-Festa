@@ -161,12 +161,21 @@
     empty.classList.toggle('hidden', cards.size > 0);
   }
 
+  // 기념품이 모두 소진되면 '기념품을 드려요' 문구를 숨김 (다시 채우면 돌아옴)
+  function applyGiftMode(available) {
+    const ask = document.getElementById('qrAsk');
+    ask.textContent = available ? '질문·소감을 남겨 주시면' : '질문·소감을 남겨 주세요!';
+    ask.classList.toggle('qr-strong', !available);
+    document.getElementById('qrGift').classList.toggle('hidden', !available);
+  }
+
   async function poll() {
     try {
       const res = await fetch('/api/posts', { cache: 'no-store' });
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
       render(data.posts || []);
+      applyGiftMode(data.giftAvailable !== false);
       live.classList.remove('off');
     } catch {
       live.classList.add('off');

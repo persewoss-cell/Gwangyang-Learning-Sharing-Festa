@@ -110,7 +110,8 @@ body {
   font-weight: 900;
 }
 
-.qr-text strong {
+.qr-text strong,
+.qr-text .qr-strong {
   font-size: 1.2em;
   font-weight: 900;
   background: linear-gradient(90deg, #f7a21b, #e2232e 50%, #d6249f);

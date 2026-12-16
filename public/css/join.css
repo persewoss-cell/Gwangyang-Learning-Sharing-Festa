@@ -264,6 +264,10 @@ body {
   margin: 0 0 20px;
 }
 
+.done-hint.gift-off {
+  display: none; /* 기념품 소진 뒤에는 안내하지 않음 */
+}
+
 .done-hint {
   margin: -8px 0 20px;
   padding: 12px 14px;
@@ -394,8 +398,10 @@ body {
   color: var(--muted);
 }
 
+/* 기념품 소진 뒤: 기념품 말 없이 감사 인사만 (오류처럼 보이지 않게) */
 .gift-box.sold-out .gift-guide {
-  color: var(--danger);
+  margin: 0;
+  color: var(--navy);
 }
 
 .gift-done {

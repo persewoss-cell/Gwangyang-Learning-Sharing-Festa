@@ -129,16 +129,18 @@
       $('giftDone').classList.add('hidden');
       giftBox.classList.remove('hidden');
       const soldOut = !post.giftAvailable;
+      applyGiftMode(!soldOut);
       giftBox.classList.toggle('sold-out', soldOut);
       $('giftGuide').textContent = soldOut
-        ? '기념품이 모두 소진되었습니다. 참여해 주셔서 감사합니다!'
+        ? '참여해 주셔서 감사합니다!'
         : '운영진에게 보여주시고 기념품을 수령하세요.';
       $('confirmBtn').classList.toggle('hidden', soldOut);
       $('giftWarn').classList.toggle('hidden', soldOut);
     }
-    // 소진 화면이면 10초마다 다시 확인 → 운영진이 개수를 늘리면 [운영진 확인] 버튼이 저절로 다시 나타남
+    // 아직 못 받았으면 10초마다 다시 확인
+    // → 기념품이 소진되면 버튼·기념품 문구가 사라지고, 다시 채우면 [운영진 확인] 버튼이 저절로 나타남
     clearTimeout(soldOutTimer);
-    if (!post.giftedAt && !post.giftAvailable) soldOutTimer = setTimeout(loadMyPost, SOLD_OUT_RECHECK_MS);
+    if (!post.giftedAt) soldOutTimer = setTimeout(recheckMine, SOLD_OUT_RECHECK_MS);
     $('mine').classList.remove('hidden');
     if (fresh) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -226,6 +228,14 @@
   });
 
   // ── 시작: 이미 이 휴대폰에서 참여했다면 내 포스트잇 화면으로 ──
+  function recheckMine() {
+    if (document.hidden) {
+      soldOutTimer = setTimeout(recheckMine, SOLD_OUT_RECHECK_MS); // 화면이 꺼져 있으면 요청 없이 다음으로
+      return;
+    }
+    loadMyPost();
+  }
+
   async function loadMyPost() {
     if (!postToken) return false;
     try {
@@ -264,11 +274,24 @@
       $('closed').textContent = s.closedMessage || '지금은 참여 접수를 받지 않습니다.';
       $('closed').classList.remove('hidden');
       form.classList.add('hidden');
-    } else if (!s.giftAvailable) {
-      $('closed').textContent = '안내: 기념품이 모두 소진되었습니다. 글은 계속 남길 수 있어요.';
-      $('closed').classList.remove('hidden', 'notice-error');
     }
+    applyGiftMode(s.giftAvailable);
   })();
+
+  // 기념품이 모두 소진되면 '기념품' 문구를 숨김 (다시 채우면 돌아옴). 15초마다 확인
+  function applyGiftMode(available) {
+    $('cta').textContent = available ? '한마디 남기고 기념품 받아 가세요!' : '한마디 남겨 주세요!';
+    $('doneHint').classList.toggle('gift-off', !available);
+  }
+  setInterval(async () => {
+    if (document.hidden) return;
+    try {
+      const s = await (await fetch('/api/status', { cache: 'no-store' })).json();
+      applyGiftMode(s.giftAvailable);
+    } catch {
+      /* 다음 확인 때 다시 */
+    }
+  }, 15000);
 
   // 다른 앱에 갔다 돌아오면 지급 상태 새로고침
   document.addEventListener('visibilitychange', () => {

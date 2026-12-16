@@ -13,7 +13,7 @@ const { hashIdentity, newToken, hashToken } = require('../utils/identity');
 
 const MESSAGES = {
   success: '등록되었습니다! 운영진에게 보여주시고 기념품을 수령하세요.',
-  successSoldOut: '등록되었습니다! 다만 기념품이 모두 소진되었습니다.',
+  successSoldOut: '등록되었습니다! 참여해 주셔서 감사합니다.', // 소진 뒤에는 기념품 언급 없음
   duplicate: '이미 참여하셨습니다',
   closed: '지금은 참여 접수를 받지 않습니다.',
   giftGiven: '기념품 수령 완료! 참여해 주셔서 감사합니다.',
@@ -204,7 +204,9 @@ function createPublicRouter(config) {
         .select({ affiliation: 1, position: 1, name: 1, nickname: 1, category: 1, content: 1, createdAt: 1 })
         .lean();
       res.set('Cache-Control', 'no-store');
-      res.json({ posts: posts.map(toPublicPost) });
+      const settings = await getSettings();
+      // giftAvailable: 소진되면 게시판의 '기념품을 드려요' 문구를 숨김
+      res.json({ posts: posts.map(toPublicPost), giftAvailable: settings.giftStock > 0 });
     } catch (err) {
       next(err);
     }
