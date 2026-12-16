@@ -9,11 +9,17 @@
   </head>
   <body>
     <header class="board-head">
+      <!-- 왼쪽 끝: 슬로건 세 줄 / 가운데: 큰 제목 + 부스 이름 / 오른쪽 끝: QR -->
+      <p class="board-slogan">
+        <span class="c-blue">배움</span>을 잇고,<br />
+        <span class="c-green">성장</span>을 나누며,<br />
+        <span class="c-purple">미래</span>를 열다
+      </p>
       <div class="brand">
-        <!-- 1·3번째 줄은 board.js 가 큰 제목(h1) 너비에 맞춰 글자 크기를 자동 조정 -->
-        <p class="board-slogan fit-line"><span class="fit-inner"><span class="c-blue">배움</span>을 잇고, <span class="c-green">성장</span>을 나누며, <span class="c-purple">미래</span>를 열다</span></p>
         <h1><span class="t-year">2026.</span> <span class="t-point">광양의 배움</span> 나눔 페스타</h1>
-        <p class="booth-tag fit-line"><span class="fit-inner"><span class="booth-name is-hanji">漢 한지샘 한자교육</span><span class="booth-amp">&amp;</span><span class="booth-name">2030 수업 연구회 · 연구학교</span></span></p>
+        <p class="booth-tag">
+          <span class="booth-name is-hanji">漢 한지샘 한자교육</span><span class="booth-amp">&amp;</span><span class="booth-name">2030 수업 연구회 · 연구학교</span>
+        </p>
       </div>
       <div class="qr-box">
         <img class="qr" src="/qr.svg" alt="참여 화면으로 가는 QR 코드" />
@@ -23,12 +29,14 @@
           <span><strong>기념품을 드려요!</strong> 🎁</span>
         </p>
       </div>
-      <div class="board-meta">
-        <span id="count">0</span>장 붙음
-        <span id="live" class="live" title="연결 상태"></span>
-        <button type="button" id="fullscreen" class="btn btn-small">전체 화면</button>
-      </div>
     </header>
+
+    <!-- 붙은 장 수 · 연결 상태 · 전체 화면 (화면 오른쪽 아래 구석) -->
+    <div class="board-meta">
+      <span id="count">0</span>장 붙음
+      <span id="live" class="live" title="연결 상태"></span>
+      <button type="button" id="fullscreen" class="btn btn-small">전체 화면</button>
+    </div>
 
     <main id="board" class="board" aria-live="polite"></main>
     <p id="empty" class="empty">아직 붙은 포스트잇이 없어요. 첫 번째 글을 남겨 주세요!</p>
