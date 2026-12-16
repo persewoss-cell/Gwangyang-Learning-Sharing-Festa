@@ -370,6 +370,20 @@ test('rate limit: 같은 기기에서 분당 5회 초과 제출은 429', async (
   assert.deepEqual(codes, [201, 201, 201, 201, 201, 429, 429]);
 });
 
+test('rate limit: 행사장 와이파이처럼 같은 IP에서 100명이 몰려도 거절하지 않는다', async () => {
+  const sharedApp = createApp({ ...config, submitRateLimitPerMinute: 5, submitRateLimitPerIpPerMinute: 300 });
+  const codes = await Promise.all(
+    Array.from({ length: 100 }, (_, i) =>
+      request(sharedApp)
+        .post('/api/participants')
+        .set('X-Device-Id', `wifi-${i}`)
+        .send({ affiliation: '와이파이초', position: '교사', name: `w${i}`, category: 'r_cheer', content: 'y' })
+        .then((r) => r.status)
+    )
+  );
+  assert.equal(codes.filter((c) => c === 201).length, 100);
+});
+
 test('관리자 CSV: 이름은 가운데 가림, 지급 시각 포함, 엑셀 수식 방지', async () => {
   await setStock(2);
   const a = await submit({ name: '홍길동', category: 'q_2030', content: '=HYPERLINK("x")' }).expect(201);

@@ -50,7 +50,7 @@ function toOwnPost(p, settings) {
 function createPublicRouter(config) {
   const router = express.Router();
 
-  // 같은 IP+기기: 분당 5회 / 같은 IP 전체: 분당 60회 (학교 와이파이처럼 여럿이 IP를 공유하는 경우 대비)
+  // 같은 IP+기기: 분당 5회 / 같은 IP 전체: 분당 300회 (행사장 와이파이처럼 여럿이 IP를 공유하는 경우 대비)
   const tooMany = { error: '잠시 후 다시 시도해 주세요. (너무 많은 요청)' };
   const perDeviceLimiter = rateLimit({
     windowMs: 60 * 1000,
@@ -62,7 +62,7 @@ function createPublicRouter(config) {
   });
   const perIpLimiter = rateLimit({
     windowMs: 60 * 1000,
-    limit: config.submitRateLimitPerMinute * 12,
+    limit: config.submitRateLimitPerIpPerMinute || 300,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     message: tooMany,
