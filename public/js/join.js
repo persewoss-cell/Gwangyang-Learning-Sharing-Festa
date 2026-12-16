@@ -10,7 +10,10 @@
   const contentBox = $('content');
   const TOKEN_KEY = 'festa-post-token';
 
+  const SOLD_OUT_RECHECK_MS = 10000;
+
   let maxLength = 100;
+  let soldOutTimer = null;
   const placeholders = new Map(); // 유형 key -> 안내 문구
 
   // ── 브라우저 저장소 (사생활 보호 모드 등에서 실패해도 동작하게) ──
@@ -133,13 +136,17 @@
       $('confirmBtn').classList.toggle('hidden', soldOut);
       $('giftWarn').classList.toggle('hidden', soldOut);
     }
+    // 소진 화면이면 10초마다 다시 확인 → 운영진이 개수를 늘리면 [운영진 확인] 버튼이 저절로 다시 나타남
+    clearTimeout(soldOutTimer);
+    if (!post.giftedAt && !post.giftAvailable) soldOutTimer = setTimeout(loadMyPost, SOLD_OUT_RECHECK_MS);
     $('mine').classList.remove('hidden');
     if (fresh) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function showDone(message) {
+  function showDone(message, { duplicate = false } = {}) {
     form.classList.add('hidden');
     $('doneMsg').textContent = message;
+    $('doneHint').classList.toggle('hidden', !duplicate); // 다른 브라우저로 다시 연 경우: 운영진이 관리자 화면에서 지급
     $('done').classList.remove('hidden');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -202,7 +209,7 @@
         store.set(TOKEN_KEY, data.token); // 창을 닫았다 열어도 내 포스트잇이 다시 뜨게
         return showMine(data.post, { fresh: true });
       }
-      if (data.duplicate) return showDone(data.error || '이미 참여하셨습니다');
+      if (data.duplicate) return showDone(data.error || '이미 참여하셨습니다', { duplicate: true });
       if (data.closed) {
         $('closed').textContent = data.error;
         $('closed').classList.remove('hidden');

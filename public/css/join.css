@@ -264,6 +264,16 @@ body {
   margin: 0 0 20px;
 }
 
+.done-hint {
+  margin: -8px 0 20px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff4e6;
+  color: #7a3b00;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
 /* ── 내 포스트잇 + 운영진 확인 ─────────────────────── */
 .mine {
   text-align: center;
